@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Guess Who</title>
+    <meta name="theme-color" content="#14100c" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -13,7 +16,19 @@
           <span class="flag" data-flag></span>
           <span class="lang-name">English</span>
         </button>
-        <div class="card-fan" aria-hidden="true"><span>🂡</span><span>🂠</span><span>🂮</span></div>
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="brand-ink" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f8dda6" />
+              <stop offset="0.75" stop-color="#e8a33d" />
+            </linearGradient>
+          </defs>
+          <path
+            fill="url(#brand-ink)"
+            fill-rule="evenodd"
+            d="M18 7H46A11 11 0 0 1 57 18V38A11 11 0 0 1 46 49H27L16 57.5V49H18A11 11 0 0 1 7 38V18A11 11 0 0 1 18 7ZM19 28A4.5 4.5 0 0 1 28 28ZM36 28A4.5 4.5 0 0 1 45 28ZM20 33H44C44 41.5 39 47 32 47C25 47 20 41.5 20 33Z"
+          />
+        </svg>
         <h1>Guess Who</h1>
         <p class="sub" data-i18n="login.sub">Jump into a room and gather around the table.</p>
         <input id="username" maxlength="20" data-i18n-ph="login.username" placeholder="Username" autocomplete="off" autofocus />

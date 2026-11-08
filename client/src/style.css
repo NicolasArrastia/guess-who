@@ -67,26 +67,12 @@ body {
   backdrop-filter: blur(8px);
 }
 
-.card-fan {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-  margin-bottom: 12px;
-  font-size: 34px;
-  line-height: 1;
-}
-
-.card-fan span {
-  display: inline-block;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
-}
-
-.card-fan span:nth-child(1) {
-  transform: rotate(-16deg) translateY(5px);
-}
-
-.card-fan span:nth-child(3) {
-  transform: rotate(14deg) translateY(5px);
+.brand-mark {
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
 }
 
 #login h1 {
