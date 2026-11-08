@@ -18,6 +18,13 @@ npm workspaces monorepo:
 
 There is **no** test, lint, format, typecheck, or CI tooling. Do not invent verification steps. `package-lock.json` is the committed lockfile — `pnpm-lock.yaml` is also tracked but stray; do not add pnpm to workflows.
 
+## Git & commits
+
+- **Atomic commits**: one logical change per commit. Don't bundle unrelated edits, and don't leave work uncommitted.
+- **Follow the existing conventions**: Conventional Commits prefixes (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`), imperative mood, lowercase after the prefix, no trailing period.
+- **Every requested change ends with a commit and a push** — do this without being asked. If the branch has diverged, `git pull --rebase` first, then push.
+- **Exception — production risk**: if the change could take down or break the live site (server/protocol/state logic, static serving, build config, deployment files, environment variables), do **not** push. Commit locally if appropriate and explicitly warn that it could break production (e.g. take down the real website), then wait for confirmation.
+
 ## Architecture gotchas
 
 - **Protocol**: JSON messages with a string `t` discriminator in both directions.
