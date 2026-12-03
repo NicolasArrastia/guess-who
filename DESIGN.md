@@ -238,14 +238,16 @@ Do not add a third saturated button color.
   keeps its square stage. On `≤ 900px` it becomes a fixed right drawer with a
   scrim.
 - Top: title, one-line subtitle, close button.
-- `Games`: four selectable rows (Who am I, Impostor, Spy, Questions) with icon,
-  name, one-line explanation, and a brass check on the active game.
+- `Games`: five selectable rows (Who am I, Impostor, Spy, Questions, Cards) with
+  icon, name, one-line explanation, and a brass check on the active game.
 - `Options`: per-game settings.
   - Who am I: short rules note.
   - Impostor/Spy: list description, edit-list button, minimum-player note, turn
     clock.
   - Questions: who answers (in order / drawer points / open floor), card pool
-    (questions / prompts / mixed), and edit buttons for both lists.
+    (questions / comments / mixed), and edit buttons for both lists.
+  - Cards: self-vote switch, tie rule (both / none), time per phase, minimum
+    players, and the prompt-card editor.
 - Settings apply immediately; there is no Save button.
 - Question-rule changes clear the current prompt and the rotation so the table
   never shows a card from the old rules.
@@ -280,6 +282,8 @@ Do not add a third saturated button color.
 - In Questions, the answering player gets an amber spotlight ring. When the
   drawer must point, every other seat gets a brass "targetable" ring and a
   crosshair cursor.
+- In Cards, players with at least one point get a green score badge on the
+  top-left of their avatar.
 - Seats are real `<button>` elements with descriptive labels.
 
 ### Turn clock
@@ -291,6 +295,19 @@ Do not add a third saturated button color.
 - Under `5s` the time turns red and pulses.
 - Host sees start/pause and next; the player on turn also sees next.
 
+### Cards board
+
+- Cream paper sheet in the table center, sized `min(440px, 68%)` wide and
+  `66%` tall (`70%` on mobile) so the seats stay visible.
+- Structure: fixed header (round, phase, timer), scrollable middle (prompt,
+  writing form, options, or results), fixed footer (host advance/next round).
+- Writing: light paper input, submit button, `done/total` progress.
+- Voting: option rows on paper; selected rows use the brass border; the player's
+  own option is marked and disabled when self-vote is off.
+- Results: options sorted by votes, author name, vote count, winner crown, then
+  the score pills.
+- Footer controls never cover the scrollable content.
+
 ### Round result
 
 - Modal with a circular emblem (mask or eye), title, one-sentence outcome, and a
@@ -300,7 +317,7 @@ Do not add a third saturated button color.
 ### Help
 
 - Available from the login card and the room menu.
-- Four mode cards (Who am I / Impostor / Spy / Questions) plus a cyan
+- Five mode cards (Who am I / Impostor / Spy / Questions / Cards) plus a cyan
   "Good to know" box.
 - Copy explains what to click, not just what the mode is called.
 
@@ -351,7 +368,7 @@ Do not add a third saturated button color.
 ### Questions
 
 - The deck is the room's `questions` and `comments` lists. The host picks
-  Questions, Prompts, or Mixed.
+  Questions, Comments, or Mixed.
 - Any player can draw. The server avoids repeating the immediately previous
   card; the new prompt is broadcast to everyone.
 - **In order**: the server keeps a rotating seat pointer. Each draw is assigned
@@ -368,13 +385,35 @@ Do not add a third saturated button color.
 - Drawing again replaces the prompt. A rule change, game change, or the
   drawer/assignee leaving clears it.
 
+### Cards
+
+- The deck is the room's `prompts` list: Spanish prompt cards with a visible
+  `____` blank. One prompt is drawn per round and never the same twice in a row.
+- **Writing**: every player submits one answer. The board shows a text input or
+  a waiting state with `done/total` progress. The host can reveal early.
+- **Voting**: the server shuffles the answers into anonymous options. Each player
+  votes for exactly one. With self-vote off, their own option is disabled and
+  marked "Your card". The host can close voting early.
+- **Tiebreak**: if two or more options tie for first and a lower option still has
+  votes, only the tied options are shown and the table votes again. A second tie
+  is resolved by the room's tie rule: both tied players score or nobody does.
+- **Results**: options are sorted by votes, show their author and count, and the
+  winner gets one point. Points accumulate on the seat badges and in the board
+  scoreboard. The host starts the next round.
+- **Timer**: optional time limit per phase (30/60/90/120s, or none). The server
+  advances writing → voting → results when the clock ends; if fewer than two
+  answers exist, the round is cancelled.
+- The board is a cream paper sheet: prompt first, options below, with a fixed
+  footer for host controls and next round. It scrolls internally on small screens.
+
 ### Host tools
 
 - Game setup panel: pick a game, edit lists, turn the clock on/off and choose
-  15–120s per turn (except Questions), and configure Questions assignment and
-  card pool.
+  15–120s per turn (for Guess/Impostor/Spy), configure Questions assignment and
+  card pool, and configure Cards self-vote, tie rule and phase timer.
 - List editor: add, remove, import `.txt` (one entry per line, `#` comments
-  skipped, 1000-entry cap). Lists: words, locations, questions, prompts.
+  skipped, 1000-entry cap). Lists: words, locations, questions, comments, prompt
+  cards.
 - The panel is viewable by everyone; controls are disabled for non-hosts. If the
   host leaves, the next oldest player inherits the crown and tools.
 
@@ -403,6 +442,10 @@ Do not add a third saturated button color.
 | Click another seat (Who am I) | Card composer |
 | Click another seat (round) | Cast/retract vote |
 | Click another seat (Questions, drawer pointed mode) | Assign that player to answer |
+| Click another seat (Cards) | No action; use the board |
+| Cards writing → submit | Send one answer and wait for the others |
+| Cards voting → click an option | Cast/change your one vote (own card disabled if the rule says so) |
+| Cards results → New round | Host starts the next prompt; scores persist |
 | Click face-down own card | Flip face up |
 | Click face-up card | Zoom |
 | Drag image onto a seat/card | Open composer with image |
@@ -414,7 +457,9 @@ Do not add a third saturated button color.
 | Menu → Configure game | Open the right-side game setup panel |
 | Panel → game row | Host changes the active game |
 | Panel → Questions options | Host changes assignment, card pool, or opens list editors |
-| Table center → Draw | Draw a random question/prompt for everyone |
+| Panel → Cards options | Host changes self-vote, tie rule, timer, or opens the prompt-card editor |
+| Table center → Draw | Draw a random question/comment for everyone |
+| Cards board → Start / Reveal / Close / New round | Host advances the Cards phase |
 
 ---
 
@@ -437,7 +482,7 @@ apps/client/src/
 ├─ components/
 │  ├─ App chrome: LoginScreen, RoomScreen, RoomMenu, GameConfigPanel
 │  ├─ table: Table, Seat, PlayerCard, TableCenter, TurnClock, RoleBanner,
-│  │          QuestionPrompt
+│  │          QuestionPrompt, CardsGame
 │  ├─ sheets: Modal, Composer, ZoomModal, ListEditor, ResultSheet,
 │  │            AvatarPicker, HelpSheet
 │  └─ primitives: Icon, Flag, Toast, BrandMark

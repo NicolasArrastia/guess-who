@@ -2,7 +2,7 @@
 
 ## Project
 
-Real-time multiplayer party game over WebSockets: players join a 4-letter room code, sit around a virtual table, and hide cards (text and/or image) in front of other players. There are four games: Who am I, Impostor, Spy, and Questions. No framework on the server, React 19 on the client, no persistence.
+Real-time multiplayer party game over WebSockets: players join a 4-letter room code, sit around a virtual table, and hide cards (text and/or image) in front of other players. There are five games: Who am I, Impostor, Spy, Questions, and Cards. No framework on the server, React 19 on the client, no persistence.
 
 npm workspaces monorepo:
 
@@ -21,17 +21,18 @@ There is **no** test, lint, format, typecheck, or CI tooling. Do not invent veri
 ## Architecture gotchas
 
 - **Protocol**: JSON messages with a string `t` discriminator in both directions.
-  - client → server: `create`, `join` (both carry `username`), then `addCard`, `removeCard`, `clearCards`, `avatar`, `setMode`, `startRound`, `endRound`, `vote`, `getLists`, `setLists`, `importList`, `setSettings`, `startTurnClock`, `pauseTurnClock`, `nextTurn`, `drawPrompt`, `assignPrompt`
-  - server → client: `welcome` (room code + avatar palette), `state` (full snapshot incl. `admin` flag per player and the current `prompt`), `role` (private round secret), `lists`, `error`, `ping`
-- **Four modes**: `guess`, `impostor`, `spy`, `questions`. `setMode` clears cards, the active round, and the Questions prompt. `startRound` only works in `impostor`/`spy`.
+  - client → server: `create`, `join` (both carry `username`), then `addCard`, `removeCard`, `clearCards`, `avatar`, `setMode`, `startRound`, `endRound`, `vote`, `getLists`, `setLists`, `importList`, `setSettings`, `startTurnClock`, `pauseTurnClock`, `nextTurn`, `drawPrompt`, `assignPrompt`, `startCardsRound`, `submitCardAnswer`, `castCardVote`, `advanceCards`
+  - server → client: `welcome` (room code + avatar palette), `state` (full snapshot incl. `admin` flag per player, `prompt`, `cardRound`, `scores`), `role` (private round secret), `cardOwn` (private own option id), `lists`, `error`, `ping`
+- **Five modes**: `guess`, `impostor`, `spy`, `questions`, `cards`. `setMode` clears cards, the active round, the Questions prompt, and the Cards round. `startRound` only works in `impostor`/`spy`; `startCardsRound` only in `cards`.
 - **Questions**: the room owns `questions` and `comments` lists plus `settings.questions = { assignment: 'order'|'target'|'open', content: 'questions'|'comments'|'mixed' }`. Any player can send `drawPrompt`; the server picks a random card, avoids repeating the immediately previous one, and broadcasts it in `state.prompt`. In `order`, the server assigns the next seat in `questionTurnId` and advances the pointer. In `target`, the prompt starts unassigned and only its drawer may send `assignPrompt` (the server rejects self-targets). In `open`, nobody is assigned. Rule changes clear the prompt and the rotation.
+- **Cards**: the room owns a `prompts` list and `settings.cards = { allowSelfVote: boolean, tieRule: 'both'|'none', timer: 0|30|60|90|120 }`. A round goes `writing` → `voting` → (`tiebreak`) → `results`. Any host starts with `startCardsRound`; each player sends one `submitCardAnswer`. When everyone answered (or the timer/host advances), answers are shuffled into anonymous options; each player may send one `castCardVote` (own option blocked when `allowSelfVote` is false). If the top is tied and a lower option still has votes, only the tied options go to a second vote; a second tie is resolved by `tieRule`. Winners get one point in `room.scores`. `advanceCards` lets the host force the next phase; the server tick advances on `endsAt`. `cardOwn` tells each player which option is theirs without revealing authors; authors are public only in `results`.
 - **One card per player, everyone sees every card**: the server sends all cards to all players (`publicCards()` — no per-viewer filtering). The client renders the viewer's *own* card face-down until they tap Watch; everyone else's cards render face-up (click → zoom modal). Assigning a card to a player who already holds one **replaces** it (server enforces — there is no card limit constant anymore).
 - **Host role**: the room creator is the host (`room.adminId`, auto-transferred to the next-oldest player when the host leaves). Only the host can remove other players' cards or send `clearCards`, change the mode, start/end rounds, edit lists, change settings, or control the clock. Holders can always remove their own card. Enforced in `apps/server/src/game.js`.
 - **Server is authoritative** for limits; the client only mirrors some of them: `MAX_TEXT` 200, `MAX_IMAGE_CHARS` 1_500_000, images must match `IMAGE_PATTERN` (base64 `data:image/(png|jpeg|webp|gif)`). The client downscales uploads to 640 px via canvas before sending.
 - **Rooms live in a `Map`** — no persistence, no auth, no expiry beyond deletion when the last player leaves. A server restart kicks everyone; broadcasts are full state snapshots on every change.
 - The avatar palette (`AVATARS`, `GRADIENTS`) lives server-side, is sent in `welcome`, and incoming `avatar` messages are validated against it — adding an avatar means editing `apps/server/src/config.js`.
-- **List kinds**: `words`, `places`, `questions`, `comments`. `getLists`/`setLists`/`importList` are host-only; lists keep at least one entry and cap at 1000. Question/prompt entries allow up to 200 chars, words/places 40.
-- **Server layout**: `src/config.js` = limits, palettes, seed lists, default settings; `src/game.js` = rooms, rounds, cards, questions, clock, message dispatch; `src/http.js` = static file serving; `src/server.js` = HTTP/WSS wiring + timers; `index.js` = entry.
+- **List kinds**: `words`, `places`, `questions`, `comments`, `prompts`. `getLists`/`setLists`/`importList` are host-only; lists keep at least one entry and cap at 1000. Question/comment/prompt entries allow up to 200 chars, words/places 40.
+- **Server layout**: `src/config.js` = limits, palettes, seed lists, default settings; `src/game.js` = rooms, rounds, cards, questions, cards mode, clock, message dispatch; `src/http.js` = static file serving; `src/server.js` = HTTP/WSS wiring + timers; `index.js` = entry.
 
 ## Client conventions
 
@@ -41,7 +42,7 @@ There is **no** test, lint, format, typecheck, or CI tooling. Do not invent veri
 - Icons are inline SVGs in `components/Icon.jsx`; flags are inline SVGs in `components/Flag.jsx`. No icon package.
 - Persistence keys: `gw.lang`, `gw.name`, `gw.code`. Use `lib/storage.js` (safe against private mode).
 - **Styles are tokenized**: `styles/tokens.css` holds colors/type/radii/shadows/easing; `base.css` the shell and shared controls; `table.css` the table/seats/cards/clock/prompt; `config.css` the right-side game setup panel and mobile drawer; `overlays.css` modals. Add new colors as tokens, not raw hex in components.
-- **Game setup panel**: `RoomMenu` only exposes "Configure game". `GameConfigPanel` handles the game list and per-game options. On desktop it is the right column of `.room-body.config-open`; the table moves left. On `≤ 900px` it becomes a fixed right drawer with a scrim. Settings apply immediately through `saveSettings` (partial `turnClock` and/or `questions`).
+- **Game setup panel**: `RoomMenu` only exposes "Configure game". `GameConfigPanel` handles the game list and per-game options. On desktop it is the right column of `.room-body.config-open`; the table moves left. On `≤ 900px` it becomes a fixed right drawer with a scrim. Settings apply immediately through `saveSettings` (partial `turnClock`, `questions` and/or `cards`).
 - **The page must never scroll.** `html, body { overflow: hidden }`; `.app` is `100dvh`; the square `.table-stage` is sized with a `100dvh` calc so the table plus header/footer always fit. Only menus, the config panel, and modal bodies scroll internally. Preserve this when changing layout.
 - The room footer order is: role banner or hint, then player count. Toasts sit above the footer (`bottom: 92px`, `78px` on mobile) so they do not cover the private role.
 - `prefers-reduced-motion` disables all animation/transition. Check new motion against it.

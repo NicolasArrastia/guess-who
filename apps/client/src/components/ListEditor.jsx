@@ -9,11 +9,13 @@ const TITLES = {
   places: 'editor.placesTitle',
   questions: 'editor.questionsTitle',
   comments: 'editor.commentsTitle',
+  prompts: 'editor.promptsTitle',
 }
 
 const HINTS = {
   questions: 'editor.questionsHint',
   comments: 'editor.commentsHint',
+  prompts: 'editor.promptsHint',
 }
 
 export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onImportList, notify }) {
@@ -22,7 +24,8 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
   const fileRef = useRef(null)
   const inputRef = useRef(null)
   const loading = items.length === 0
-  const isPrompt = kind === 'questions' || kind === 'comments'
+  const isPrompt = kind === 'questions' || kind === 'comments' || kind === 'prompts'
+  const isBlankCard = kind === 'prompts'
 
   useEffect(() => {
     onGetLists(kind)
@@ -91,7 +94,7 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
           onChange={(event) => setEntry(event.target.value)}
           maxLength={isPrompt ? 200 : 40}
           autoComplete="off"
-          placeholder={t(isPrompt ? 'editor.phPrompt' : 'editor.ph')}
+          placeholder={t(isBlankCard ? 'editor.phBlank' : isPrompt ? 'editor.phPrompt' : 'editor.ph')}
           disabled={loading}
         />
         <button className="btn btn-primary" type="submit" disabled={loading}>

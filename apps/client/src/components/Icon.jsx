@@ -128,6 +128,13 @@ const ICONS = {
       <path d="M8 11h.01M12 11h.01M16 11h.01" />
     </>
   ),
+  cards: (
+    <>
+      <rect x="4" y="6" width="11" height="15" rx="2" transform="rotate(-8 9.5 13.5)" />
+      <rect x="9" y="3" width="11" height="15" rx="2" transform="rotate(7 14.5 10.5)" />
+    </>
+  ),
+  star: <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />,
   chevronRight: <path d="m9 6 6 6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
 }

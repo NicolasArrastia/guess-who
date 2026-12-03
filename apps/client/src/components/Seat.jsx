@@ -6,6 +6,7 @@ export function Seat({
   active,
   spotlight,
   targetable,
+  score,
   myVote,
   held,
   over,
@@ -42,6 +43,12 @@ export function Seat({
       {voters > 0 ? (
         <span className="seat-badge votes" title={voterNames}>
           {voters}
+        </span>
+      ) : null}
+      {score !== null && score > 0 ? (
+        <span className="seat-badge score" title={`${score}`}>
+          <Icon name="star" size={10} />
+          {score}
         </span>
       ) : null}
       {active ? <span className="turn-pointer" aria-hidden="true" /> : null}

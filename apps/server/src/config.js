@@ -21,9 +21,10 @@ export const GRADIENTS = [
   'linear-gradient(135deg,#f472b6,#ec4899)',
 ]
 
-export const MODES = ['guess', 'impostor', 'spy', 'questions']
+export const MODES = ['guess', 'impostor', 'spy', 'questions', 'cards']
 export const MIN_ROUND_PLAYERS = 3
-export const LIST_KINDS = ['words', 'places', 'questions', 'comments']
+export const MIN_CARDS_PLAYERS = 2
+export const LIST_KINDS = ['words', 'places', 'questions', 'comments', 'prompts']
 export const LIST_MAX_ENTRIES = 1000
 export const LIST_MAX_CHARS = 200
 export const IMPORT_MAX_CHARS = 200_000
@@ -31,6 +32,9 @@ export const TURN_SECONDS = [15, 30, 45, 60, 90, 120]
 
 export const PROMPT_ASSIGNMENTS = ['order', 'target', 'open']
 export const PROMPT_CONTENTS = ['questions', 'comments', 'mixed']
+
+export const CARD_TIMERS = [0, 30, 60, 90, 120]
+export const CARD_TIE_RULES = ['both', 'none']
 
 /* Round secrets for the impostor / spy rounds, shown to the honest players as-is.
    Entries are plain Spanish strings: the UI language setting never translates them. */
@@ -147,10 +151,56 @@ export const COMMENTS = [
   'Contá qué querés que pase antes de que termine el año.',
 ]
 
+/* Cards Against Humanity prompt cards. The blank marker is ____ and stays
+   visible so players know where their answer goes. */
+export const PROMPT_CARDS = [
+  'Lo peor para llevar a una boda es ____.',
+  'Nadie esperaba que ____ apareciera en la fiesta.',
+  'Mi superpoder inútil sería ____.',
+  'La peor excusa para llegar tarde es ____.',
+  'El ingrediente secreto de mi familia es ____.',
+  'En mi funeral quiero que suene ____.',
+  'La próxima tendencia viral será ____.',
+  'Lo más peligroso para hacer en una primera cita es ____.',
+  'Cuando me preguntan por mi plan a futuro, respondo ____.',
+  'La razón por la que me echaron del trabajo fue ____.',
+  'Lo que más miedo me da del espacio exterior es ____.',
+  'Mi nuevo emprendimiento consiste en vender ____.',
+  'El verdadero motivo de la extinción de los dinosaurios fue ____.',
+  'Lo primero que haría si fuera invisible es ____.',
+  'Mi táctica infalible para ligar es ____.',
+  'La peor cosa para encontrar en la sopa es ____.',
+  'El nombre de mi banda tributo sería ____.',
+  'Lo que nunca falta en mi heladera es ____.',
+  'La excusa perfecta para cancelar un plan es ____.',
+  'Si tuviera que elegir un arma para un apocalipsis, elegiría ____.',
+  'Lo más incómodo de quedarse dormido en una fiesta es ____.',
+  'El regalo más decepcionante que recibí fue ____.',
+  'La nueva ley que debería existir prohíbe ____.',
+  'Lo que realmente pasa en una reunión de vecinos es ____.',
+  'Mi técnica de relajación consiste en ____.',
+  'El peor lugar para una primera cita es ____.',
+  'Lo que mi terapeuta nunca entendió es ____.',
+  'El próximo sabor de helado que va a fracasar es ____.',
+  'La razón por la que no me invitan más a las fiestas es ____.',
+  'Lo más valiente que hice esta semana fue ____.',
+  'Mi plan para escapar de una conversación incómoda es ____.',
+  'El verdadero significado de la vida es ____.',
+  'Lo que le pediría a un genio es ____.',
+  'La peor forma de romper una amistad es ____.',
+  'El secreto mejor guardado de mi familia es ____.',
+  'Lo que nunca debería decirle a mi jefe es ____.',
+  'Mi contribución a la humanidad será ____.',
+  'La próxima moda que todos van a copiar es ____.',
+  'Lo más raro que hice por amor fue ____.',
+  'El título de mi autobiografía sería ____.',
+]
+
 /* Host-editable room settings, mirrored to every client through the state broadcast. */
 export const defaultSettings = () => ({
   turnClock: { enabled: false, seconds: 60 },
   questions: { assignment: 'order', content: 'mixed' },
+  cards: { allowSelfVote: false, tieRule: 'both', timer: 0 },
 })
 
 export const sanitize = (value, max) =>

@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider.jsx'
+import { CardsGame } from './CardsGame.jsx'
 import { QuestionPrompt } from './QuestionPrompt.jsx'
 import { TurnClock } from './TurnClock.jsx'
 
@@ -6,6 +7,10 @@ export function TableCenter({
   mode,
   round,
   prompt,
+  cardRound,
+  scores,
+  ownCard,
+  players,
   me,
   settings,
   turn,
@@ -16,6 +21,10 @@ export function TableCenter({
   onClockPause,
   onClockNext,
   onDrawPrompt,
+  onStartCards,
+  onSubmitCardAnswer,
+  onVoteCard,
+  onAdvanceCards,
 }) {
   const { t } = useI18n()
   const clock = settings?.turnClock?.enabled ? (
@@ -35,6 +44,26 @@ export function TableCenter({
       <div className="table-center question-center">
         <span className="center-mode">{t('mode.questions')}</span>
         <QuestionPrompt prompt={prompt} me={me} nameOf={nameOf} onDraw={onDrawPrompt} />
+      </div>
+    )
+  }
+
+  if (mode === 'cards') {
+    return (
+      <div className="table-center cards-center">
+        <CardsGame
+          cardRound={cardRound}
+          me={me}
+          players={players}
+          scores={scores}
+          ownCard={ownCard}
+          allowSelfVote={settings?.cards?.allowSelfVote ?? false}
+          nameOf={nameOf}
+          onStart={onStartCards}
+          onSubmit={onSubmitCardAnswer}
+          onVote={onVoteCard}
+          onAdvance={onAdvanceCards}
+        />
       </div>
     )
   }

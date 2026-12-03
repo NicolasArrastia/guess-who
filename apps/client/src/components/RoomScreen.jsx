@@ -24,6 +24,9 @@ export function RoomScreen({
     mode,
     round,
     prompt,
+    cardRound,
+    scores,
+    ownCard,
     myRole,
     settings,
     turn,
@@ -40,6 +43,10 @@ export function RoomScreen({
     nextTurn,
     drawPrompt,
     assignPrompt,
+    startCardsRound,
+    submitCardAnswer,
+    castCardVote,
+    advanceCards,
     leaveRoom,
   } = game
 
@@ -78,6 +85,7 @@ export function RoomScreen({
       if (prompt?.assignment === 'target' && prompt.drawerId === me.id) assignPrompt(player.id)
       return
     }
+    if (mode === 'cards') return
     if (mode !== 'guess') {
       vote(player.id)
       return
@@ -86,7 +94,15 @@ export function RoomScreen({
   }
 
   const status = players.length === 1 ? t('status.one') : t('status.players', { n: players.length })
-  const hint = t(mode === 'guess' ? 'hint.guess' : mode === 'questions' ? 'hint.questions' : 'hint.round')
+  const hint = t(
+    mode === 'guess'
+      ? 'hint.guess'
+      : mode === 'questions'
+        ? 'hint.questions'
+        : mode === 'cards'
+          ? 'hint.cards'
+          : 'hint.round',
+  )
   const canClear = mode === 'guess' && me.admin && cards.length > 0
 
   return (
@@ -133,6 +149,9 @@ export function RoomScreen({
           mode={mode}
           round={round}
           prompt={prompt}
+          cardRound={cardRound}
+          scores={scores}
+          ownCard={ownCard}
           settings={settings}
           turn={turn}
           flipped={flipped}
@@ -147,6 +166,10 @@ export function RoomScreen({
           onClockPause={pauseClock}
           onClockNext={nextTurn}
           onDrawPrompt={drawPrompt}
+          onStartCards={startCardsRound}
+          onSubmitCardAnswer={submitCardAnswer}
+          onVoteCard={castCardVote}
+          onAdvanceCards={advanceCards}
         />
 
         {configOpen ? (

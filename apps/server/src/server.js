@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { WebSocketServer } from 'ws'
 import { DIST, PORT } from './config.js'
-import { fail, handleGameMessage, leaveRoom, tickTurnClocks } from './game.js'
+import { fail, handleGameMessage, leaveRoom, tickCardTimers, tickTurnClocks } from './game.js'
 import { createStaticHandler } from './http.js'
 
 const onListenError = (err) => {
@@ -23,9 +23,11 @@ export function createGameServer() {
     for (const client of wss.clients) if (client.readyState === 1) client.send(beat)
   }, 25_000)
 
-  /* One ticker drives every room's turn clock: when the current player's time
-     runs out the turn advances and the fresh state goes out. */
-  setInterval(tickTurnClocks, 250)
+  /* One ticker drives every room's turn clock and card-phase timer. */
+  setInterval(() => {
+    tickTurnClocks()
+    tickCardTimers()
+  }, 250)
 
   wss.on('connection', (ws) => {
     ws.on('message', (raw) => {

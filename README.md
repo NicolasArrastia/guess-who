@@ -2,7 +2,7 @@
 
 Real-time multiplayer party game over WebSockets. Players join a four-letter room,
 sit around a virtual table, and hide cards (text and/or image) in front of other
-players. The host can switch between four modes:
+players. The host can switch between five modes:
 
 - **Who am I** — leave a secret card on someone’s forehead.
 - **Impostor** — everyone gets the same word except one player.
@@ -10,6 +10,9 @@ players. The host can switch between four modes:
 - **Questions** — draw a random question or prompt and answer out loud. The host
   can deal one per player in order, let the drawer point at who answers, or open
   the floor to everyone.
+- **Cards** — a prompt with a blank appears, everyone writes an answer, the cards
+  are shuffled, and the table votes. Ties can go to a re-vote; winners collect
+  points on a scoreboard.
 
 Vanilla Node server, React 19 client, no database: room state lives in memory.
 

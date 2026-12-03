@@ -4,6 +4,7 @@ import { forgetStore, readStore, writeStore } from '../lib/storage.js'
 const DEFAULT_SETTINGS = {
   turnClock: { enabled: false, seconds: 60 },
   questions: { assignment: 'order', content: 'mixed' },
+  cards: { allowSelfVote: false, tieRule: 'both', timer: 0 },
 }
 const EMPTY_PALETTE = { avatars: [], colors: [] }
 
@@ -28,6 +29,9 @@ export function useGame() {
   const [mode, setMode] = useState('guess')
   const [round, setRound] = useState(null)
   const [prompt, setPrompt] = useState(null)
+  const [cardRound, setCardRound] = useState(null)
+  const [scores, setScores] = useState({})
+  const [ownCard, setOwnCard] = useState(null)
   const [myRole, setMyRole] = useState(null)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [turn, setTurn] = useState(null)
@@ -96,6 +100,9 @@ export function useGame() {
     setMode('guess')
     setRound(null)
     setPrompt(null)
+    setCardRound(null)
+    setScores({})
+    setOwnCard(null)
     setMyRole(null)
     setSettings(DEFAULT_SETTINGS)
     setTurn(null)
@@ -151,6 +158,14 @@ export function useGame() {
         roundRef.current = nextRound
         setRound(nextRound)
         setPrompt(msg.prompt || null)
+        const nextCardRound = msg.cardRound || null
+        setCardRound(nextCardRound)
+        setScores(msg.scores ?? {})
+        setOwnCard((previous) => {
+          if (!nextCardRound || !previous || previous.roundId !== nextCardRound.id) return null
+          if (nextCardRound.phase === 'writing' || nextCardRound.phase === 'results') return null
+          return previous
+        })
         if (msg.settings) setSettings(msg.settings)
         setTurn(msg.turn || null)
         if (!nextRound) {
@@ -185,6 +200,11 @@ export function useGame() {
       if (msg?.t === 'role') {
         myRoleRef.current = msg
         setMyRole(msg)
+        return
+      }
+
+      if (msg?.t === 'cardOwn') {
+        setOwnCard(msg.optionId ? { roundId: msg.roundId, optionId: msg.optionId } : null)
         return
       }
 
@@ -454,6 +474,10 @@ export function useGame() {
 
   const drawPrompt = useCallback(() => send({ t: 'drawPrompt' }), [send])
   const assignPrompt = useCallback((targetId) => send({ t: 'assignPrompt', targetId }), [send])
+  const startCardsRound = useCallback(() => send({ t: 'startCardsRound' }), [send])
+  const submitCardAnswer = useCallback((text) => send({ t: 'submitCardAnswer', text }), [send])
+  const castCardVote = useCallback((optionId) => send({ t: 'castCardVote', optionId }), [send])
+  const advanceCards = useCallback(() => send({ t: 'advanceCards' }), [send])
 
   const getLists = useCallback(
     (kind) => {
@@ -510,6 +534,9 @@ export function useGame() {
     mode,
     round,
     prompt,
+    cardRound,
+    scores,
+    ownCard,
     myRole,
     settings,
     turn,
@@ -534,6 +561,10 @@ export function useGame() {
     vote,
     drawPrompt,
     assignPrompt,
+    startCardsRound,
+    submitCardAnswer,
+    castCardVote,
+    advanceCards,
     getLists,
     saveLists,
     importList,

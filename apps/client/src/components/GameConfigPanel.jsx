@@ -1,6 +1,12 @@
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { TURN_SECONDS } from '../lib/clock.js'
-import { MODES, PROMPT_ASSIGNMENTS, PROMPT_CONTENTS } from '../lib/modes.js'
+import {
+  CARD_TIE_OPTIONS,
+  CARD_TIMER_OPTIONS,
+  MODES,
+  PROMPT_ASSIGNMENTS,
+  PROMPT_CONTENTS,
+} from '../lib/modes.js'
 import { Icon } from './Icon.jsx'
 
 export function GameConfigPanel({
@@ -15,9 +21,11 @@ export function GameConfigPanel({
   const { t } = useI18n()
   const turnClock = settings.turnClock ?? { enabled: false, seconds: 60 }
   const questions = settings.questions ?? { assignment: 'order', content: 'mixed' }
+  const cards = settings.cards ?? { allowSelfVote: false, tieRule: 'both', timer: 0 }
 
   const updateClock = (patch) => onChangeSettings({ turnClock: { ...turnClock, ...patch } })
   const updateQuestions = (patch) => onChangeSettings({ questions: { ...questions, ...patch } })
+  const updateCards = (patch) => onChangeSettings({ cards: { ...cards, ...patch } })
 
   return (
     <aside className="config-panel" aria-label={t('config.title')}>
@@ -152,7 +160,77 @@ export function GameConfigPanel({
           </>
         ) : null}
 
-        {mode !== 'questions' ? (
+        {mode === 'cards' ? (
+          <>
+            <p className="config-copy">{t('config.cardsNote')}</p>
+            <p className="config-copy subtle">{t('config.cardsMinPlayers')}</p>
+
+            <div className="config-row">
+              <div className="config-row-text">
+                <strong>{t('config.allowSelfVote')}</strong>
+                <span>{t('config.allowSelfVoteNote')}</span>
+              </div>
+              <button
+                className={`switch ${cards.allowSelfVote ? 'on' : ''}`}
+                type="button"
+                role="switch"
+                aria-checked={cards.allowSelfVote}
+                aria-label={t('config.allowSelfVote')}
+                disabled={!isAdmin}
+                onClick={() => updateCards({ allowSelfVote: !cards.allowSelfVote })}
+              >
+                <span className="knob" />
+              </button>
+            </div>
+
+            <p className="config-sublabel">{t('config.tieRule')}</p>
+            <div className="segmented two" role="radiogroup" aria-label={t('config.tieRule')}>
+              {CARD_TIE_OPTIONS.map((option) => {
+                const active = cards.tieRule === option.id
+                return (
+                  <button
+                    key={option.id}
+                    className={active ? 'on' : ''}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    disabled={!isAdmin}
+                    onClick={() => updateCards({ tieRule: option.id })}
+                  >
+                    {t(option.label)}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="config-row">
+              <div className="config-row-text">
+                <strong>{t('config.timer')}</strong>
+              </div>
+              <select
+                value={cards.timer}
+                disabled={!isAdmin}
+                aria-label={t('config.timer')}
+                onChange={(event) => updateCards({ timer: Number(event.target.value) })}
+              >
+                {CARD_TIMER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {t(option.label)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="config-actions">
+              <button className="config-action" type="button" disabled={!isAdmin} onClick={() => onEditList('prompts')}>
+                <Icon name="edit" size={15} />
+                {t('config.editPromptCards')}
+              </button>
+            </div>
+          </>
+        ) : null}
+
+        {mode === 'guess' || mode === 'impostor' || mode === 'spy' ? (
           <>
             {mode === 'impostor' || mode === 'spy' ? <p className="config-copy subtle">{t('config.minPlayers')}</p> : null}
 

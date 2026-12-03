@@ -22,6 +22,9 @@ export function Table({
   mode,
   round,
   prompt,
+  cardRound,
+  scores,
+  ownCard,
   settings,
   turn,
   flipped,
@@ -36,6 +39,10 @@ export function Table({
   onClockPause,
   onClockNext,
   onDrawPrompt,
+  onStartCards,
+  onSubmitCardAnswer,
+  onVoteCard,
+  onAdvanceCards,
 }) {
   const { t } = useI18n()
   const stageRef = useRef(null)
@@ -103,6 +110,10 @@ export function Table({
           mode={mode}
           round={round}
           prompt={prompt}
+          cardRound={cardRound}
+          scores={scores}
+          ownCard={ownCard}
+          players={players}
           me={me}
           settings={settings}
           turn={turn}
@@ -113,6 +124,10 @@ export function Table({
           onClockPause={onClockPause}
           onClockNext={onClockNext}
           onDrawPrompt={onDrawPrompt}
+          onStartCards={onStartCards}
+          onSubmitCardAnswer={onSubmitCardAnswer}
+          onVoteCard={onVoteCard}
+          onAdvanceCards={onAdvanceCards}
         />
 
         <div className="table-cards">
@@ -161,20 +176,28 @@ export function Table({
                   : prompt?.assigneeId === player.id
                     ? t('seat.asking', { name: player.username })
                     : t('seat.questionsWait')
-                : mode !== 'guess'
-                  ? t('seat.vote', { name: player.username })
-                  : card
-                    ? t('seat.replace', { name: player.username })
-                    : t('seat.give', { name: player.username })
+                : mode === 'cards'
+                  ? t('seat.cardsIdle', { name: player.username })
+                  : mode !== 'guess'
+                    ? t('seat.vote', { name: player.username })
+                    : card
+                      ? t('seat.replace', { name: player.username })
+                      : t('seat.give', { name: player.username })
 
             return (
               <Seat
                 key={player.id}
                 player={player}
                 isMe={isMe}
-                active={Boolean(mode !== 'questions' && settings?.turnClock?.enabled && turn?.playerId === player.id)}
+                active={Boolean(
+                  mode !== 'questions' &&
+                    mode !== 'cards' &&
+                    settings?.turnClock?.enabled &&
+                    turn?.playerId === player.id,
+                )}
                 spotlight={Boolean(mode === 'questions' && prompt?.assigneeId === player.id)}
                 targetable={canTarget}
+                score={mode === 'cards' ? (scores?.[player.id] ?? 0) : null}
                 myVote={votes[me.id] === player.id}
                 held={held}
                 over={dropTarget === player.id}

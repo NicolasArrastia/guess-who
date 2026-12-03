@@ -1,5 +1,7 @@
 import {
   AVATARS,
+  CARD_TIE_RULES,
+  CARD_TIMERS,
   COMMENTS,
   GRADIENTS,
   IMPORT_MAX_CHARS,
@@ -9,10 +11,12 @@ import {
   LIST_MAX_ENTRIES,
   MAX_IMAGE_CHARS,
   MAX_TEXT,
+  MIN_CARDS_PLAYERS,
   MIN_ROUND_PLAYERS,
   MODES,
   PLACES,
   PROMPT_ASSIGNMENTS,
+  PROMPT_CARDS,
   PROMPT_CONTENTS,
   QUESTIONS,
   TURN_SECONDS,
@@ -30,7 +34,8 @@ const listPool = (room, kind) => {
   if (kind === 'words') return room.words
   if (kind === 'places') return room.places
   if (kind === 'questions') return room.questions
-  return room.comments
+  if (kind === 'comments') return room.comments
+  return room.prompts
 }
 const copyList = (items) => [...items]
 
@@ -88,12 +93,35 @@ function publicRound(room) {
   }
 }
 
+/* Public Cards state. Authors stay hidden until the results phase. */
+function publicCardRound(room) {
+  const round = room.cardRound
+  if (!round) return null
+  const base = {
+    id: round.id,
+    roundNumber: round.roundNumber,
+    prompt: round.prompt,
+    phase: round.phase,
+    endsAt: round.endsAt,
+    submittedIds: [...round.submissions.keys()],
+    totalPlayers: room.players.size,
+    options: round.options.map((option) => ({ id: option.id, text: option.text })),
+    votes: Object.fromEntries(round.votes),
+    tiebreak: round.tiebreak,
+    tiebreakCounts: round.tiebreakCounts,
+    result: round.phase === 'results' ? round.result : null,
+  }
+  return base
+}
+
 function broadcast(room) {
   const state = JSON.stringify({
     t: 'state',
     code: room.code,
     mode: room.mode,
     round: publicRound(room),
+    cardRound: publicCardRound(room),
+    scores: Object.fromEntries(room.scores),
     players: snapshot(room),
     cards: publicCards(room),
     settings: room.settings,
@@ -183,6 +211,7 @@ function join(ws, username, room) {
   const id = crypto.randomUUID()
   const player = { id, username, avatar: avatarFor(id), ws }
   room.players.set(player.id, player)
+  if (!room.scores.has(id)) room.scores.set(id, 0)
   if (!room.adminId) room.adminId = id
   ws.player = player
   ws.room = room
@@ -202,6 +231,7 @@ export function leaveRoom(ws) {
   if (!room) return
   const goneId = ws.player.id
   room.players.delete(goneId)
+  room.scores.delete(goneId)
   room.cards = room.cards.filter((card) => card.fromId !== goneId && card.toId !== goneId)
   ws.room = null
   if (room.players.size === 0) return void rooms.delete(room.code)
@@ -229,6 +259,7 @@ export function leaveRoom(ws) {
     room.prompt = null
   }
   if (room.questionTurnId === goneId) room.questionTurnId = null
+  handleCardLeave(room, goneId)
 
   broadcast(room)
 }
@@ -285,6 +316,8 @@ function setMode(ws, msg) {
   room.prompt = null
   room.questionTurnId = null
   room.lastPromptText = null
+  room.cardRound = null
+  room.lastCardPrompt = null
   resetTurn(room)
   broadcast(room)
 }
@@ -299,7 +332,8 @@ function setSettings(ws, msg) {
 
   const turn = msg?.settings?.turnClock
   const questionSettings = msg?.settings?.questions
-  if (turn === undefined && questionSettings === undefined) return
+  const cardSettings = msg?.settings?.cards
+  if (turn === undefined && questionSettings === undefined && cardSettings === undefined) return
 
   let nextTurn = null
   if (turn !== undefined) {
@@ -321,6 +355,22 @@ function setSettings(ws, msg) {
     nextQuestions = { assignment, content }
   }
 
+  let nextCards = null
+  if (cardSettings !== undefined) {
+    if (typeof cardSettings !== 'object' || cardSettings === null) {
+      return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    }
+    const tieRule = String(cardSettings.tieRule ?? room.settings.cards.tieRule)
+    const timer = Number(cardSettings.timer ?? room.settings.cards.timer)
+    if (!CARD_TIE_RULES.includes(tieRule)) return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    if (!CARD_TIMERS.includes(timer)) return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    nextCards = {
+      allowSelfVote: Boolean(cardSettings.allowSelfVote ?? room.settings.cards.allowSelfVote),
+      tieRule,
+      timer,
+    }
+  }
+
   if (nextTurn) {
     const changed =
       nextTurn.enabled !== room.settings.turnClock.enabled || nextTurn.seconds !== room.settings.turnClock.seconds
@@ -339,6 +389,8 @@ function setSettings(ws, msg) {
       room.questionTurnId = null
     }
   }
+
+  if (nextCards) room.settings.cards = nextCards
 
   broadcast(room)
 }
@@ -371,7 +423,8 @@ function setLists(ws, msg) {
   if (kind === 'words') ws.room.words = unique
   else if (kind === 'places') ws.room.places = unique
   else if (kind === 'questions') ws.room.questions = unique
-  else ws.room.comments = unique
+  else if (kind === 'comments') ws.room.comments = unique
+  else ws.room.prompts = unique
   ws.send(JSON.stringify({ t: 'lists', kind, items: unique }))
 }
 
@@ -463,6 +516,242 @@ function assignPrompt(ws, msg) {
   if (!target || target.id === ws.player.id) return fail(ws, 'Choose another player.', 'promptTarget')
   room.prompt.assigneeId = target.id
   broadcast(room)
+}
+
+/* ——— Cards Against Humanity mode ———
+
+   Writing -> shuffled options -> voting. If the top is tied and a lower option
+   still has votes, only the tied options go to a second vote; a second tie is
+   resolved by the room's tie rule. */
+
+const shuffle = (items) => {
+  const copy = [...items]
+  for (let index = copy.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1))
+    ;[copy[index], copy[swap]] = [copy[swap], copy[index]]
+  }
+  return copy
+}
+
+const nextCardEndsAt = (room) => {
+  const seconds = room.settings.cards.timer
+  return seconds > 0 ? Date.now() + seconds * 1000 : null
+}
+
+function sendCardOwn(room) {
+  const round = room.cardRound
+  if (!round) return
+  for (const player of room.players.values()) {
+    const own =
+      round.phase === 'results' ? null : round.options.find((option) => round.authors.get(option.id) === player.id)
+    player.ws.send(JSON.stringify({ t: 'cardOwn', roundId: round.id, optionId: own?.id ?? null }))
+  }
+}
+
+function finishCardResults(room, { winners = [], reason = 'ok', counts = {}, tiebreak = false }) {
+  const round = room.cardRound
+  if (!round) return
+  const uniqueWinners = [...new Set(winners)]
+  for (const id of uniqueWinners) room.scores.set(id, (room.scores.get(id) ?? 0) + 1)
+  round.phase = 'results'
+  round.endsAt = null
+  round.result = {
+    counts,
+    authors: Object.fromEntries(round.authors),
+    winners: uniqueWinners,
+    reason,
+    tiebreak,
+  }
+  sendCardOwn(room)
+  broadcast(room)
+}
+
+function enterCardTiebreak(room, topIds, counts) {
+  const round = room.cardRound
+  if (!round) return
+  const tied = round.options.filter((option) => topIds.includes(option.id))
+  const keep = new Set(tied.map((option) => option.id))
+  round.options = tied
+  round.authors = new Map([...round.authors].filter(([optionId]) => keep.has(optionId)))
+  round.tiebreakCounts = Object.fromEntries(tied.map((option) => [option.id, counts[option.id] ?? 0]))
+  round.votes = new Map()
+  round.tiebreak = true
+  round.phase = 'tiebreak'
+  round.endsAt = nextCardEndsAt(room)
+  sendCardOwn(room)
+  broadcast(room)
+}
+
+function finishCardVoting(room) {
+  const round = room.cardRound
+  if (!round) return
+  const counts = {}
+  for (const option of round.options) counts[option.id] = 0
+  for (const optionId of round.votes.values()) {
+    if (optionId in counts) counts[optionId] += 1
+  }
+
+  if (round.votes.size === 0 && round.phase === 'voting') {
+    return finishCardResults(room, { winners: [], reason: 'noVotes', counts, tiebreak: false })
+  }
+
+  const max = Math.max(0, ...round.options.map((option) => counts[option.id] ?? 0))
+  const top = round.options.filter((option) => (counts[option.id] ?? 0) === max)
+
+  if (top.length === 1) {
+    const winner = round.authors.get(top[0].id)
+    return finishCardResults(room, {
+      winners: winner ? [winner] : [],
+      reason: 'ok',
+      counts,
+      tiebreak: round.tiebreak,
+    })
+  }
+
+  if (round.phase === 'voting') {
+    const hasOtherPoints = round.options.some(
+      (option) => !top.some((tied) => tied.id === option.id) && (counts[option.id] ?? 0) > 0,
+    )
+    if (hasOtherPoints) return enterCardTiebreak(room, top.map((option) => option.id), counts)
+  }
+
+  const winners =
+    room.settings.cards.tieRule === 'both'
+      ? top.map((option) => round.authors.get(option.id)).filter(Boolean)
+      : []
+  return finishCardResults(room, { winners, reason: 'tie', counts, tiebreak: round.tiebreak })
+}
+
+function beginCardVoting(room) {
+  const round = room.cardRound
+  if (!round) return
+  const answers = [...round.submissions.entries()].filter(([, text]) => text)
+  if (answers.length < 2) {
+    return finishCardResults(room, { winners: [], reason: 'notEnoughAnswers', counts: {}, tiebreak: false })
+  }
+  const dealt = shuffle(answers)
+  const options = dealt.map(([, text]) => ({ id: crypto.randomUUID(), text }))
+  round.options = options
+  round.authors = new Map(dealt.map(([playerId], index) => [options[index].id, playerId]))
+  round.votes = new Map()
+  round.tiebreak = false
+  round.tiebreakCounts = null
+  round.phase = 'voting'
+  round.endsAt = nextCardEndsAt(room)
+  sendCardOwn(room)
+  broadcast(room)
+}
+
+function startCardsRound(ws) {
+  const room = ws.room
+  if (room.adminId !== ws.player.id) return fail(ws, 'Only the host can start a round.', 'hostStart')
+  if (room.mode !== 'cards') return fail(ws, 'Start a round in Cards mode.', 'cardsMode')
+  if (room.cardRound && room.cardRound.phase !== 'results') {
+    return fail(ws, 'A cards round is already in progress.', 'cardsActive')
+  }
+  if (room.players.size < MIN_CARDS_PLAYERS) {
+    return fail(ws, `You need at least ${MIN_CARDS_PLAYERS} players to start.`, 'cardsPlayers')
+  }
+  if (room.prompts.length === 0) return fail(ws, 'Add at least one prompt card first.', 'cardsPool')
+
+  let prompt = room.prompts[Math.floor(Math.random() * room.prompts.length)]
+  if (room.prompts.length > 1 && prompt === room.lastCardPrompt) {
+    const index = room.prompts.indexOf(prompt)
+    prompt = room.prompts[(index + 1) % room.prompts.length]
+  }
+  room.lastCardPrompt = prompt
+
+  room.cardRound = {
+    id: crypto.randomUUID(),
+    roundNumber: (room.cardRound?.roundNumber ?? 0) + 1,
+    prompt,
+    phase: 'writing',
+    submissions: new Map(),
+    options: [],
+    authors: new Map(),
+    votes: new Map(),
+    tiebreak: false,
+    tiebreakCounts: null,
+    endsAt: nextCardEndsAt(room),
+    result: null,
+  }
+  broadcast(room)
+}
+
+function submitCardAnswer(ws, msg) {
+  const room = ws.room
+  const round = room.cardRound
+  if (room.mode !== 'cards') return fail(ws, 'Start a round in Cards mode.', 'cardsMode')
+  if (!round || round.phase !== 'writing') return fail(ws, 'Answers are closed.', 'cardsPhase')
+  const text = sanitizeText(msg?.text, MAX_TEXT)
+  if (!text) return fail(ws, 'Write an answer first.', 'cardsAnswer')
+  round.submissions.set(ws.player.id, text)
+  if (round.submissions.size >= room.players.size) beginCardVoting(room)
+  else broadcast(room)
+}
+
+function castCardVote(ws, msg) {
+  const room = ws.room
+  const round = room.cardRound
+  if (room.mode !== 'cards') return fail(ws, 'Start a round in Cards mode.', 'cardsMode')
+  if (!round || (round.phase !== 'voting' && round.phase !== 'tiebreak')) {
+    return fail(ws, 'Voting is closed.', 'cardsPhase')
+  }
+  const option = round.options.find((entry) => entry.id === sanitize(msg?.optionId, 64))
+  if (!option) return fail(ws, 'That option is not available.', 'cardsOption')
+  if (!room.settings.cards.allowSelfVote && round.authors.get(option.id) === ws.player.id) {
+    return fail(ws, 'You cannot vote for your own card.', 'cardsSelfVote')
+  }
+  round.votes.set(ws.player.id, option.id)
+  if (round.votes.size >= room.players.size) finishCardVoting(room)
+  else broadcast(room)
+}
+
+function advanceCards(ws) {
+  const room = ws.room
+  const round = room.cardRound
+  if (room.adminId !== ws.player.id) return fail(ws, 'Only the host can advance the round.', 'hostEnd')
+  if (room.mode !== 'cards') return fail(ws, 'Start a round in Cards mode.', 'cardsMode')
+  if (!round || round.phase === 'results') return fail(ws, 'There is no active cards round.', 'cardsPhase')
+  if (round.phase === 'writing') beginCardVoting(room)
+  else finishCardVoting(room)
+}
+
+function handleCardLeave(room, goneId) {
+  const round = room.cardRound
+  if (!round || round.phase === 'results') return
+  if (round.phase === 'writing') {
+    round.submissions.delete(goneId)
+    if (room.players.size < MIN_CARDS_PLAYERS) room.cardRound = null
+    else if (round.submissions.size >= room.players.size) beginCardVoting(room)
+    return
+  }
+
+  round.votes.delete(goneId)
+  const own = round.options.find((option) => round.authors.get(option.id) === goneId)
+  if (own) {
+    round.options = round.options.filter((option) => option.id !== own.id)
+    round.authors.delete(own.id)
+    if (round.tiebreakCounts) delete round.tiebreakCounts[own.id]
+    for (const [voter, optionId] of [...round.votes]) {
+      if (optionId === own.id) round.votes.delete(voter)
+    }
+  }
+  if (room.players.size < MIN_CARDS_PLAYERS || round.options.length < 2) {
+    room.cardRound = null
+    return
+  }
+  if (round.votes.size >= room.players.size) finishCardVoting(room)
+}
+
+export function tickCardTimers() {
+  const now = Date.now()
+  for (const room of rooms.values()) {
+    const round = room.cardRound
+    if (!round || !round.endsAt || round.phase === 'results' || now < round.endsAt) continue
+    if (round.phase === 'writing') beginCardVoting(room)
+    else finishCardVoting(room)
+  }
 }
 
 function startRound(ws) {
@@ -586,6 +875,10 @@ function handleGameMessage(ws, msg) {
   if (msg?.t === 'nextTurn') return ws.room ? nextClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'drawPrompt') return ws.room ? drawPrompt(ws) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'assignPrompt') return ws.room ? assignPrompt(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'startCardsRound') return ws.room ? startCardsRound(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'submitCardAnswer') return ws.room ? submitCardAnswer(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'castCardVote') return ws.room ? castCardVote(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'advanceCards') return ws.room ? advanceCards(ws) : fail(ws, 'Join a room first.', 'joinFirst')
 
   const username = sanitize(msg?.username, 20)
   if (!username) return fail(ws, 'Username is required.', 'username')
@@ -602,9 +895,13 @@ function handleGameMessage(ws, msg) {
       places: copyList(PLACES),
       questions: copyList(QUESTIONS),
       comments: copyList(COMMENTS),
+      prompts: copyList(PROMPT_CARDS),
       prompt: null,
       questionTurnId: null,
       lastPromptText: null,
+      cardRound: null,
+      lastCardPrompt: null,
+      scores: new Map(),
       settings: defaultSettings(),
       turn: { playerId: null, endsAt: null, running: false },
     }

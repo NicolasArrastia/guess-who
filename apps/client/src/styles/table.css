@@ -361,6 +361,20 @@
   padding: 0 5px;
 }
 
+.seat-badge.score {
+  top: 2px;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  min-width: 23px;
+  height: 19px;
+  padding: 0 5px;
+  color: #0d2b1f;
+  background: linear-gradient(180deg, #9de7c2, #5ecf9a);
+  border: 1px solid rgba(13, 43, 31, 0.18);
+}
+
 .turn-pointer {
   position: absolute;
   top: -24px;
@@ -679,6 +693,407 @@
   font-size: 11.5px;
 }
 
+/* ——— cards against humanity board ——— */
+
+.cards-center {
+  padding: 0 5%;
+}
+
+.cards-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: min(440px, 68%);
+  max-height: 66%;
+  padding: 16px;
+  overflow: hidden;
+  text-align: left;
+  color: var(--paper-ink);
+  background: linear-gradient(170deg, #fdf5e6, #efe0c4);
+  border: 1px solid var(--paper-line);
+  border-radius: 16px;
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  pointer-events: auto;
+  animation: pop-in 0.24s var(--ease-out) both;
+}
+
+.cards-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+  padding-right: 2px;
+  overflow-y: auto;
+}
+
+.cards-scroll > * {
+  flex: 0 0 auto;
+}
+
+.cards-footer {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(107, 82, 56, 0.16);
+}
+
+.cards-footer-btn {
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+.cards-lobby {
+  align-items: center;
+  text-align: center;
+}
+
+.cards-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cards-head-text {
+  display: grid;
+  gap: 3px;
+}
+
+.cards-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #97795a;
+}
+
+.cards-phase {
+  width: fit-content;
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7a5b36;
+  background: rgba(232, 163, 61, 0.16);
+  border: 1px solid rgba(232, 163, 61, 0.3);
+  border-radius: 999px;
+}
+
+.cards-phase.phase-voting,
+.cards-phase.phase-tiebreak {
+  color: #1d6c50;
+  background: rgba(47, 112, 89, 0.13);
+  border-color: rgba(47, 112, 89, 0.28);
+}
+
+.cards-timer {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #7a5b36;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(107, 82, 56, 0.2);
+  border-radius: 999px;
+}
+
+.cards-timer.low {
+  color: #a52f2f;
+  background: rgba(190, 60, 60, 0.1);
+  border-color: rgba(190, 60, 60, 0.3);
+}
+
+.cards-prompt {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(16px, 2.8vmin, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--paper-ink);
+  overflow-wrap: anywhere;
+}
+
+.cards-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #7d664a;
+}
+
+.cards-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #97795a;
+}
+
+.cards-form {
+  display: grid;
+  gap: 7px;
+}
+
+.cards-answer-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--paper-ink);
+  background: #fffaf0;
+  border: 1px solid #d6bd93;
+  border-radius: 10px;
+}
+
+.cards-answer-input::placeholder {
+  color: #a68b68;
+}
+
+.cards-answer-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(232, 163, 61, 0.18);
+}
+
+.cards-form .btn {
+  justify-self: start;
+  padding: 8px 13px;
+  font-size: 12px;
+}
+
+.cards-progress {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #97795a;
+}
+
+.cards-waiting {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  padding: 10px;
+  text-align: center;
+  color: #6b5238;
+  background: rgba(47, 112, 89, 0.07);
+  border: 1px solid rgba(47, 112, 89, 0.18);
+  border-radius: 10px;
+}
+
+.cards-waiting .icon {
+  color: #2f7059;
+}
+
+.cards-waiting strong {
+  font-size: 12.5px;
+}
+
+.cards-waiting span {
+  font-size: 11px;
+  color: #7d664a;
+}
+
+.cards-options {
+  display: grid;
+  gap: 6px;
+  max-height: 230px;
+  padding-right: 2px;
+  overflow-y: auto;
+}
+
+.cards-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--paper-ink);
+  background: #fffaf0;
+  border: 1px solid #d6bd93;
+  border-radius: 10px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s ease;
+}
+
+.cards-option:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.cards-option.on {
+  background: rgba(232, 163, 61, 0.16);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(232, 163, 61, 0.14);
+}
+
+.cards-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cards-option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cards-option-meta {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #97795a;
+}
+
+.cards-option-meta svg {
+  color: #2f7059;
+}
+
+.cards-own {
+  padding: 1px 5px;
+  color: #7a5b36;
+  background: rgba(232, 163, 61, 0.14);
+  border-radius: 999px;
+}
+
+.cards-board .btn-ghost {
+  color: #6b5238;
+  border-color: rgba(107, 82, 56, 0.38);
+}
+
+.cards-board .btn-ghost:hover:not(:disabled) {
+  color: #4e3a26;
+  border-color: rgba(107, 82, 56, 0.7);
+  box-shadow: 0 0 0 3px rgba(107, 82, 56, 0.1);
+}
+
+.cards-summary {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  color: #7a5b36;
+}
+
+.cards-summary.has-winner {
+  color: #2f7059;
+}
+
+.cards-tiebreak-badge {
+  align-self: center;
+  padding: 2px 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7a3020;
+  background: #f1d7cd;
+  border: 1px solid #d2a08e;
+  border-radius: 999px;
+}
+
+.cards-result {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 9px 10px;
+  background: #fffaf0;
+  border: 1px solid #d6bd93;
+  border-radius: 10px;
+}
+
+.cards-result.winner {
+  background: rgba(232, 163, 61, 0.13);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(232, 163, 61, 0.12);
+}
+
+.cards-result-main {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cards-result-author {
+  font-size: 9.5px;
+  color: #97795a;
+}
+
+.cards-result-count {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #7a5b36;
+}
+
+.cards-result-crown {
+  flex: 0 0 auto;
+  color: var(--gold-deep);
+}
+
+.cards-scoreboard {
+  display: grid;
+  gap: 5px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(107, 82, 56, 0.18);
+}
+
+.cards-scoreboard-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #97795a;
+}
+
+.cards-score-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cards-score {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 7px;
+  font-size: 10px;
+  color: #6b5238;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(107, 82, 56, 0.18);
+  border-radius: 999px;
+}
+
+.cards-score strong {
+  color: var(--paper-ink);
+}
+
+.cards-start {
+  padding: 9px 15px;
+  font-size: 12px;
+}
+
 /* ——— private role banner ——— */
 
 .role-banner {
@@ -882,6 +1297,33 @@
   .prompt-text {
     font-size: 16px;
     -webkit-line-clamp: 4;
+  }
+
+  .cards-center {
+    padding: 0 3%;
+  }
+
+  .cards-board {
+    gap: 7px;
+    padding: 12px;
+    max-height: 70%;
+  }
+
+  .cards-prompt {
+    font-size: 15px;
+  }
+
+  .cards-options {
+    max-height: 150px;
+  }
+
+  .cards-option {
+    padding: 8px;
+    font-size: 11.5px;
+  }
+
+  .cards-score-list {
+    gap: 3px;
   }
 
   .table-brand {
