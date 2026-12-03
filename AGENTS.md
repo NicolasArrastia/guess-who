@@ -2,18 +2,18 @@
 
 ## Project
 
-Real-time multiplayer party game over WebSockets: players join a 4-letter room code, sit around a virtual table, and hide cards (text and/or image) in front of other players. Vanilla JS, no framework, no persistence.
+Real-time multiplayer party game over WebSockets: players join a 4-letter room code, sit around a virtual table, and hide cards (text and/or image) in front of other players. There are five games: Who am I, Impostor, Spy, Questions, and Cards. No framework on the server, React 19 on the client, no persistence.
 
 npm workspaces monorepo:
 
-- `client/` — Vite vanilla-JS app. All rendering is imperative DOM in `client/src/main.js`; styles in `client/src/style.css`.
-- `server/` — single-file Node server (`server/index.js`): static serving of `client/dist` + all game logic. In-memory state only.
-- `scripts/dev.mjs` — runs both processes together for development.
+- `apps/client/` — React + Vite app. `src/game/useGame.js` owns the socket, reconnect logic, room state, and localStorage. UI lives in `src/components`; styles in `src/styles`.
+- `apps/server/` — single Node process: `index.js` starts `src/server.js`, which serves `apps/client/dist` and handles all game logic. In-memory state only.
+- `scripts/dev.mjs` — runs both workspaces together for development.
 
 ## Commands (use npm — the tooling spawns `npm`, not pnpm)
 
 - `npm run dev` — start server (port 3001, `node --watch`) **and** Vite dev server (port 5173, proxies `/ws` to the server). This is the dev workflow.
-- `npm run build` — build the client to `client/dist`. Required before `npm start`: the server serves that folder and 404s with "Client not built" otherwise.
+- `npm run build` — build the client to `apps/client/dist`. Required before `npm start`: the server serves that folder and 404s with "Client not built" otherwise.
 - `npm start` — production server on port 3001 (`PORT` env overrides).
 
 There is **no** test, lint, format, typecheck, or CI tooling. Do not invent verification steps. `package-lock.json` is the committed lockfile — `pnpm-lock.yaml` is also tracked but stray; do not add pnpm to workflows.
@@ -28,15 +28,31 @@ There is **no** test, lint, format, typecheck, or CI tooling. Do not invent veri
 ## Architecture gotchas
 
 - **Protocol**: JSON messages with a string `t` discriminator in both directions.
-  - client → server: `create`, `join` (both carry `username`), then `addCard`, `removeCard`, `clearCards`, `avatar`
-  - server → client: `welcome` (room code + avatar palette), `state` (full snapshot incl. `admin` flag per player), `error`
+  - client → server: `create`, `join` (both carry `username`), then `addCard`, `removeCard`, `clearCards`, `avatar`, `setMode`, `startRound`, `endRound`, `vote`, `getLists`, `setLists`, `addListEntries`, `clearList`, `resetList`, `importList`, `setSettings`, `startTurnClock`, `pauseTurnClock`, `nextTurn`, `drawPrompt`, `assignPrompt`, `startCardsRound`, `submitCardAnswer`, `castCardVote`, `advanceCards`
+  - server → client: `welcome` (room code + avatar palette), `state` (full snapshot incl. `admin` flag per player, `prompt`, `cardRound`, `scores`), `role` (private round secret), `cardOwn` (private own option id), `lists`, `error`, `ping`
+- **Five modes**: `guess`, `impostor`, `spy`, `questions`, `cards`. `setMode` clears cards, the active round, the Questions prompt, and the Cards round. `startRound` only works in `impostor`/`spy`; `startCardsRound` only in `cards`.
+- **Questions**: the room owns `questions` and `comments` lists plus `settings.questions = { assignment: 'order'|'target'|'open', content: 'questions'|'comments'|'mixed' }`. Any player can send `drawPrompt`; the server picks a random card, avoids repeating the immediately previous one, and broadcasts it in `state.prompt`. In `order`, the server assigns the next seat in `questionTurnId` and advances the pointer. In `target`, the prompt starts unassigned and only its drawer may send `assignPrompt` (the server rejects self-targets). In `open`, nobody is assigned. Rule changes clear the prompt and the rotation.
+- **Cards**: the room owns a `prompts` list and `settings.cards = { allowSelfVote: boolean, tieRule: 'both'|'none', timer: 0|30|60|90|120 }`. A round goes `writing` → `voting` → (`tiebreak`) → `results`. Any host starts with `startCardsRound`; each player sends one `submitCardAnswer`. When everyone answered (or the timer/host advances), answers are shuffled into anonymous options; each player may send one `castCardVote` (own option blocked when `allowSelfVote` is false). If the top is tied and a lower option still has votes, only the tied options go to a second vote; a second tie is resolved by `tieRule`. Winners get one point in `room.scores`. `advanceCards` lets the host force the next phase; the server tick advances on `endsAt`. `cardOwn` tells each player which option is theirs without revealing authors; authors are public only in `results`.
 - **One card per player, everyone sees every card**: the server sends all cards to all players (`publicCards()` — no per-viewer filtering). The client renders the viewer's *own* card face-down until they tap Watch; everyone else's cards render face-up (click → zoom modal). Assigning a card to a player who already holds one **replaces** it (server enforces — there is no card limit constant anymore).
-- **Host role**: the room creator is the host (`room.adminId`, auto-transferred to the next-oldest player when the host leaves). Only the host can remove other players' cards or send `clearCards`; holders can always remove their own card. Enforced in `removeCard`/`clearCards` in `server/index.js`.
+- **Host role**: the room creator is the host (`room.adminId`, auto-transferred to the next-oldest player when the host leaves). Only the host can remove other players' cards or send `clearCards`, change the mode, start/end rounds, edit lists, change settings, or control the clock. Holders can always remove their own card. Enforced in `apps/server/src/game.js`.
 - **Server is authoritative** for limits; the client only mirrors some of them: `MAX_TEXT` 200, `MAX_IMAGE_CHARS` 1_500_000, images must match `IMAGE_PATTERN` (base64 `data:image/(png|jpeg|webp|gif)`). The client downscales uploads to 640 px via canvas before sending.
 - **Rooms live in a `Map`** — no persistence, no auth, no expiry beyond deletion when the last player leaves. A server restart kicks everyone; broadcasts are full state snapshots on every change.
-- The avatar palette (`AVATARS`, `GRADIENTS`) lives server-side, is sent in `welcome`, and incoming `avatar` messages are validated against it — adding an avatar means editing the server array.
+- **Invite links** use `?room=CODE` on the client origin. `lib/invite.js` reads, builds and clears it. The server static handler must strip the query string before mapping `/` to `index.html` (`apps/server/src/http.js`). On split deploys the invite domain is the client domain, while `VITE_SERVER_URL` only controls the WebSocket origin.
+- The avatar palette (`AVATARS`, `GRADIENTS`) lives server-side, is sent in `welcome`, and incoming `avatar` messages are validated against it — adding an avatar means editing `apps/server/src/config.js`.
+- **List kinds**: `words`, `places`, `questions`, `comments`, `prompts`. Lists may be empty; starting a mode that needs entries returns its own pool error. `setLists` (full replace/remove), `clearList` and `resetList` are host-only. `getLists`, `addListEntries` (append-only, safe for rapid Enter presses) and `importList` also work for non-hosts when `settings.lists.publicAdd` is on. List updates are broadcast to the room with `shareLists`, so every open editor stays in sync. Question/comment/prompt entries allow up to 200 chars, words/places 40.
+- **Server layout**: `src/config.js` = limits, palettes, seed lists, default settings; `src/game.js` = rooms, rounds, cards, questions, cards mode, clock, message dispatch; `src/http.js` = static file serving; `src/server.js` = HTTP/WSS wiring + timers; `index.js` = entry.
 
 ## Client conventions
 
-- User-controlled strings (usernames, card text) are assigned via `textContent`, never interpolated into `innerHTML` — keep it that way to avoid XSS.
-- **The page must never scroll.** The UI is locked to the viewport height (`html, body { overflow: hidden }`, and `.table-wrap` is sized with a `100dvh` calc so the square table plus header/footer always fit). Preserve this when changing layout.
+- **React, not imperative DOM.** Add a component under `apps/client/src/components`; keep socket/state logic in `game/useGame.js`. `App.jsx` owns which overlay is open.
+- **All visible copy goes through `i18n/strings.js`.** Add the key to both `en` and `es`. Do not hard-code user-facing text in components.
+- User-controlled strings (usernames, card text) are rendered as React text children, never with `dangerouslySetInnerHTML`. Keep it that way to avoid XSS.
+- Icons are inline SVGs in `components/Icon.jsx`; flags are inline SVGs in `components/Flag.jsx`. No icon package.
+- Persistence keys: `gw.lang`, `gw.name`, `gw.code`. Use `lib/storage.js` (safe against private mode).
+- **Styles are tokenized**: `styles/tokens.css` holds colors/type/radii/shadows/easing; `base.css` the shell and shared controls; `table.css` the table/seats/cards/clock/prompt; `config.css` the right-side game setup panel and mobile drawer; `overlays.css` modals. Add new colors as tokens, not raw hex in components.
+- **Game setup panel**: `RoomMenu` only exposes "Configure game". `GameConfigPanel` handles the game list and per-game options. On desktop it is the right column of `.room-body.config-open`; the table moves left. On `≤ 900px` it becomes a fixed right drawer with a scrim. Settings apply immediately through `saveSettings` (partial `turnClock`, `questions`, `cards` and/or `lists`).
+- **Lists**: `useGame` stores them as a map keyed by kind (`lists[kind] = { items, loaded }`). `ListEditor` uses append-only `addListEntries` so rapid Enter presses cannot overwrite each other; removal/clear/reset call the full-replace host actions. Non-host editors only see append/import controls.
+- **The page must never scroll.** `html, body { overflow: hidden }`; `.app` is `100dvh`; the square `.table-stage` is sized with a `100dvh` calc so the table plus header/footer always fit. Only menus, the config panel, and modal bodies scroll internally. Preserve this when changing layout.
+- The room footer order is: role banner or hint, then player count. Toasts sit above the footer (`bottom: 92px`, `78px` on mobile) so they do not cover the private role.
+- `prefers-reduced-motion` disables all animation/transition. Check new motion against it.
+- Run `npm run build` after client changes before testing with `npm start`; the server serves the build, not source.
