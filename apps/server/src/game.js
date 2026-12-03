@@ -39,6 +39,36 @@ const listPool = (room, kind) => {
 }
 const copyList = (items) => [...items]
 
+/* Fresh copy of the seed list for a given kind. */
+const defaultList = (kind) => {
+  if (kind === 'words') return copyList(WORDS)
+  if (kind === 'places') return copyList(PLACES)
+  if (kind === 'questions') return copyList(QUESTIONS)
+  if (kind === 'comments') return copyList(COMMENTS)
+  return copyList(PROMPT_CARDS)
+}
+
+const setListPool = (room, kind, items) => {
+  if (kind === 'words') room.words = items
+  else if (kind === 'places') room.places = items
+  else if (kind === 'questions') room.questions = items
+  else if (kind === 'comments') room.comments = items
+  else room.prompts = items
+}
+
+const canAddToList = (room, player) => room.adminId === player.id || room.settings.lists.publicAdd
+
+/* Lists are shared room content. Broadcast updates so every open editor stays
+   in sync; only the requester gets the `added` count for import feedback. */
+function shareLists(room, kind, requester = null, added = null) {
+  const base = { t: 'lists', kind, items: listPool(room, kind) }
+  for (const player of room.players.values()) {
+    if (player.ws.readyState !== 1) continue
+    const message = player === requester && Number.isInteger(added) ? { ...base, added } : base
+    player.ws.send(JSON.stringify(message))
+  }
+}
+
 function makeCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   let code
@@ -333,7 +363,15 @@ function setSettings(ws, msg) {
   const turn = msg?.settings?.turnClock
   const questionSettings = msg?.settings?.questions
   const cardSettings = msg?.settings?.cards
-  if (turn === undefined && questionSettings === undefined && cardSettings === undefined) return
+  const listSettings = msg?.settings?.lists
+  if (
+    turn === undefined &&
+    questionSettings === undefined &&
+    cardSettings === undefined &&
+    listSettings === undefined
+  ) {
+    return
+  }
 
   let nextTurn = null
   if (turn !== undefined) {
@@ -371,6 +409,14 @@ function setSettings(ws, msg) {
     }
   }
 
+  let nextLists = null
+  if (listSettings !== undefined) {
+    if (typeof listSettings !== 'object' || listSettings === null) {
+      return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    }
+    nextLists = { publicAdd: Boolean(listSettings.publicAdd ?? room.settings.lists.publicAdd) }
+  }
+
   if (nextTurn) {
     const changed =
       nextTurn.enabled !== room.settings.turnClock.enabled || nextTurn.seconds !== room.settings.turnClock.seconds
@@ -391,41 +437,82 @@ function setSettings(ws, msg) {
   }
 
   if (nextCards) room.settings.cards = nextCards
+  if (nextLists) room.settings.lists = nextLists
 
   broadcast(room)
 }
 
-/* Room-local pools for Impostor (words) / Spy (locations). Host-only. */
+/* Room-local content pools. Reading is host-only unless public list editing is
+   on; adding entries follows the same rule. Removing, clearing and resetting
+   stay host-only. */
 function getLists(ws, msg) {
   const kind = String(msg?.kind ?? '')
   if (!LIST_KINDS.includes(kind)) return fail(ws, 'Unknown list.', 'listKind')
-  if (ws.room.adminId !== ws.player.id) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
+  if (!canAddToList(ws.room, ws.player)) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
   ws.send(JSON.stringify({ t: 'lists', kind, items: listPool(ws.room, kind) }))
 }
 
 function setLists(ws, msg) {
+  const room = ws.room
   const kind = String(msg?.kind ?? '')
   if (!LIST_KINDS.includes(kind)) return fail(ws, 'Unknown list.', 'listKind')
-  if (ws.room.adminId !== ws.player.id) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
+  if (room.adminId !== ws.player.id) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
   if (!Array.isArray(msg?.items)) return fail(ws, 'Invalid message.', 'invalid')
   const incoming = msg.items.slice(0, LIST_MAX_ENTRIES + 1)
-  if (incoming.length < 1) return fail(ws, 'The list needs at least one entry.', 'listEmpty')
   if (incoming.length > LIST_MAX_ENTRIES) {
     return fail(ws, `The list is too long (max ${LIST_MAX_ENTRIES} entries).`, 'listTooBig')
   }
   const items = []
   for (const entry of incoming) {
     const item = sanitize(entry, LIST_MAX_CHARS)
-    if (!item) return fail(ws, 'Each entry needs text.', 'listEntry')
+    if (!item) continue
     items.push(item)
   }
-  const unique = dedupe(items)
-  if (kind === 'words') ws.room.words = unique
-  else if (kind === 'places') ws.room.places = unique
-  else if (kind === 'questions') ws.room.questions = unique
-  else if (kind === 'comments') ws.room.comments = unique
-  else ws.room.prompts = unique
-  ws.send(JSON.stringify({ t: 'lists', kind, items: unique }))
+  setListPool(room, kind, dedupe(items))
+  shareLists(room, kind)
+}
+
+/* Append without requiring a full-list round trip: rapid Enter presses cannot
+   overwrite each other. */
+function addListEntries(ws, msg) {
+  const room = ws.room
+  const kind = String(msg?.kind ?? '')
+  if (!LIST_KINDS.includes(kind)) return fail(ws, 'Unknown list.', 'listKind')
+  if (!canAddToList(room, ws.player)) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
+  if (!Array.isArray(msg?.entries)) return fail(ws, 'Invalid message.', 'invalid')
+  const pool = listPool(room, kind)
+  if (pool.length >= LIST_MAX_ENTRIES) {
+    return fail(ws, `The list is too long (max ${LIST_MAX_ENTRIES} entries).`, 'listTooBig')
+  }
+  const seen = new Set(pool.map((item) => item.toLocaleLowerCase()))
+  for (const entry of msg.entries.slice(0, LIST_MAX_ENTRIES + 1)) {
+    if (pool.length >= LIST_MAX_ENTRIES) break
+    const item = sanitize(entry, LIST_MAX_CHARS)
+    if (!item) continue
+    const key = item.toLocaleLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    pool.push(item)
+  }
+  shareLists(room, kind)
+}
+
+function clearList(ws, msg) {
+  const room = ws.room
+  const kind = String(msg?.kind ?? '')
+  if (!LIST_KINDS.includes(kind)) return fail(ws, 'Unknown list.', 'listKind')
+  if (room.adminId !== ws.player.id) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
+  setListPool(room, kind, [])
+  shareLists(room, kind)
+}
+
+function resetList(ws, msg) {
+  const room = ws.room
+  const kind = String(msg?.kind ?? '')
+  if (!LIST_KINDS.includes(kind)) return fail(ws, 'Unknown list.', 'listKind')
+  if (room.adminId !== ws.player.id) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
+  setListPool(room, kind, defaultList(kind))
+  shareLists(room, kind)
 }
 
 /* Bulk add from a .txt: one entry per line, blank lines and #comments skipped.
@@ -434,7 +521,7 @@ function importList(ws, msg) {
   const room = ws.room
   const kind = String(msg?.kind ?? '')
   if (!LIST_KINDS.includes(kind)) return fail(ws, 'Unknown list.', 'listKind')
-  if (room.adminId !== ws.player.id) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
+  if (!canAddToList(room, ws.player)) return fail(ws, 'Only the host can edit the lists.', 'hostLists')
   const text = String(msg?.text ?? '').replace(/^\uFEFF/, '')
   if (text.length > IMPORT_MAX_CHARS) return fail(ws, 'That file is too large.', 'importTooBig')
   const pool = listPool(room, kind)
@@ -450,7 +537,7 @@ function importList(ws, msg) {
     pool.push(entry)
     added++
   }
-  ws.send(JSON.stringify({ t: 'lists', kind, items: pool, added }))
+  shareLists(room, kind, ws, added)
 }
 
 /* ——— Questions mode ———
@@ -868,6 +955,9 @@ function handleGameMessage(ws, msg) {
   if (msg?.t === 'vote') return ws.room ? castVote(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'getLists') return ws.room ? getLists(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'setLists') return ws.room ? setLists(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'addListEntries') return ws.room ? addListEntries(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'clearList') return ws.room ? clearList(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'resetList') return ws.room ? resetList(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'importList') return ws.room ? importList(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'setSettings') return ws.room ? setSettings(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'startTurnClock') return ws.room ? startClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')

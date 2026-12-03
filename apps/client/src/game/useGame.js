@@ -5,6 +5,7 @@ const DEFAULT_SETTINGS = {
   turnClock: { enabled: false, seconds: 60 },
   questions: { assignment: 'order', content: 'mixed' },
   cards: { allowSelfVote: false, tieRule: 'both', timer: 0 },
+  lists: { publicAdd: false },
 }
 const EMPTY_PALETTE = { avatars: [], colors: [] }
 
@@ -38,7 +39,7 @@ export function useGame() {
   const [error, setError] = useState(null)
   const [result, setResult] = useState(null)
   const [flipped, setFlipped] = useState(() => new Set())
-  const [lists, setLists] = useState({ kind: null, items: [] })
+  const [lists, setLists] = useState({})
   const [toast, setToast] = useState(null)
   const [rememberedName, setRememberedName] = useState(() => readStore('gw.name'))
   const [lastCode, setLastCode] = useState(() => readStore('gw.code'))
@@ -108,7 +109,7 @@ export function useGame() {
     setTurn(null)
     setResult(null)
     setFlipped(new Set())
-    setLists({ kind: null, items: [] })
+    setLists({})
     seenStateRef.current = false
     shownResultRef.current = null
     previousModeRef.current = 'guess'
@@ -209,7 +210,10 @@ export function useGame() {
       }
 
       if (msg?.t === 'lists') {
-        setLists({ kind: msg.kind, items: msg.items })
+        setLists((previous) => ({
+          ...previous,
+          [msg.kind]: { items: msg.items, loaded: true },
+        }))
         if (Number.isInteger(msg.added)) {
           showToast({ key: msg.added ? 'editor.imported' : 'editor.importNone', vars: { n: msg.added } })
         }
@@ -493,6 +497,27 @@ export function useGame() {
     [send],
   )
 
+  const addListEntries = useCallback(
+    (kind, entries) => {
+      send({ t: 'addListEntries', kind, entries })
+    },
+    [send],
+  )
+
+  const clearList = useCallback(
+    (kind) => {
+      send({ t: 'clearList', kind })
+    },
+    [send],
+  )
+
+  const resetList = useCallback(
+    (kind) => {
+      send({ t: 'resetList', kind })
+    },
+    [send],
+  )
+
   const importList = useCallback(
     (kind, text) => {
       send({ t: 'importList', kind, text })
@@ -567,6 +592,9 @@ export function useGame() {
     advanceCards,
     getLists,
     saveLists,
+    addListEntries,
+    clearList,
+    resetList,
     importList,
     saveSettings,
     startClock,

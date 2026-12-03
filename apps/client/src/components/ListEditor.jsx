@@ -18,12 +18,26 @@ const HINTS = {
   prompts: 'editor.promptsHint',
 }
 
-export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onImportList, notify }) {
+export function ListEditor({
+  kind,
+  items,
+  loading,
+  isAdmin,
+  canAdd,
+  onClose,
+  onGetLists,
+  onSaveLists,
+  onAddEntries,
+  onImportList,
+  onClearList,
+  onResetList,
+  notify,
+}) {
   const { t } = useI18n()
   const [entry, setEntry] = useState('')
+  const [pending, setPending] = useState(null)
   const fileRef = useRef(null)
   const inputRef = useRef(null)
-  const loading = items.length === 0
   const isPrompt = kind === 'questions' || kind === 'comments' || kind === 'prompts'
   const isBlankCard = kind === 'prompts'
 
@@ -38,7 +52,7 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
       notify({ key: isPrompt ? 'editor.needEntry' : 'editor.needWord', tone: 'error' })
       return
     }
-    onSaveLists(kind, [...items, value])
+    onAddEntries(kind, [value])
     setEntry('')
     inputRef.current?.focus()
   }
@@ -54,6 +68,12 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
     onImportList(kind, await file.text())
   }
 
+  const confirmPending = () => {
+    if (pending === 'clear') onClearList(kind)
+    else if (pending === 'reset') onResetList(kind)
+    setPending(null)
+  }
+
   const title = t(TITLES[kind] ?? 'editor.wordsTitle')
   const hint = t(HINTS[kind] ?? 'editor.hint')
 
@@ -63,29 +83,66 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
         <span className="pill">{t('editor.count', { n: items.length })}</span>
       </div>
 
+      {canAdd && !isAdmin ? (
+        <p className="editor-public-note">
+          <Icon name="info" size={14} />
+          {t('editor.publicNote')}
+        </p>
+      ) : null}
+
       <div className="editor-list">
         {loading ? (
           <p className="editor-empty">{t('editor.loading')}</p>
+        ) : items.length === 0 ? (
+          <p className="editor-empty">{t('editor.empty')}</p>
         ) : (
           items.map((item, index) => (
             <div className="editor-row" key={`${item}-${index}`}>
               <span className="editor-pair" title={item}>
                 {item}
               </span>
-              <button
-                className="icon-btn editor-x"
-                type="button"
-                title={t('editor.remove')}
-                aria-label={t('editor.remove')}
-                disabled={items.length <= 1}
-                onClick={() => onSaveLists(kind, items.filter((_, position) => position !== index))}
-              >
-                <Icon name="trash" size={14} />
-              </button>
+              {isAdmin ? (
+                <button
+                  className="icon-btn editor-x"
+                  type="button"
+                  title={t('editor.remove')}
+                  aria-label={t('editor.remove')}
+                  onClick={() => onSaveLists(kind, items.filter((_, position) => position !== index))}
+                >
+                  <Icon name="trash" size={14} />
+                </button>
+              ) : null}
             </div>
           ))
         )}
       </div>
+
+      {isAdmin ? (
+        <div className="editor-tools">
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => setPending('reset')}>
+            <Icon name="refresh" size={14} />
+            {t('editor.resetDefaults')}
+          </button>
+          <button className="btn btn-danger btn-sm" type="button" onClick={() => setPending('clear')}>
+            <Icon name="trash" size={14} />
+            {t('editor.clearAll')}
+          </button>
+        </div>
+      ) : null}
+
+      {pending ? (
+        <div className="editor-confirm">
+          <span>{t(pending === 'clear' ? 'editor.confirmClear' : 'editor.confirmReset')}</span>
+          <div className="editor-confirm-actions">
+            <button className="btn btn-ghost btn-sm" type="button" onClick={() => setPending(null)}>
+              {t('card.cancel')}
+            </button>
+            <button className={`btn btn-sm ${pending === 'clear' ? 'btn-danger' : 'btn-primary'}`} type="button" onClick={confirmPending}>
+              {t('editor.confirm')}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <form className="editor-add" onSubmit={add}>
         <input
@@ -95,16 +152,22 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
           maxLength={isPrompt ? 200 : 40}
           autoComplete="off"
           placeholder={t(isBlankCard ? 'editor.phBlank' : isPrompt ? 'editor.phPrompt' : 'editor.ph')}
-          disabled={loading}
+          disabled={loading || !canAdd}
         />
-        <button className="btn btn-primary" type="submit" disabled={loading}>
+        <button className="btn btn-primary" type="submit" disabled={loading || !canAdd}>
           <Icon name="plus" size={15} />
           {t('editor.add')}
         </button>
       </form>
+      <p className="editor-enter-hint">{t('editor.enterHint')}</p>
 
       <div className="editor-import">
-        <button className="btn btn-ghost btn-sm" type="button" onClick={() => fileRef.current?.click()}>
+        <button
+          className="btn btn-ghost btn-sm"
+          type="button"
+          disabled={!canAdd}
+          onClick={() => fileRef.current?.click()}
+        >
           <Icon name="upload" size={14} />
           {t('editor.import')}
         </button>

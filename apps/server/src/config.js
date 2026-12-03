@@ -201,6 +201,7 @@ export const defaultSettings = () => ({
   turnClock: { enabled: false, seconds: 60 },
   questions: { assignment: 'order', content: 'mixed' },
   cards: { allowSelfVote: false, tieRule: 'both', timer: 0 },
+  lists: { publicAdd: false },
 })
 
 export const sanitize = (value, max) =>

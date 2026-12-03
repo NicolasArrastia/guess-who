@@ -88,6 +88,14 @@ The browser remembers:
 
 Rooms themselves are not persisted. A server restart clears every room.
 
+## Room lists
+
+Every game uses editable lists: words (Impostor), locations (Spy), questions and
+comments (Questions), and prompt cards (Cards). The host can add one entry per
+`Enter`, import `.txt` files, clear a list, or restore the default entries. A room
+switch can let everyone add entries; removing, clearing and resetting stay
+host-only.
+
 ## Deployment
 
 - **Render** (`render.yaml`): `npm ci && npm run build`, then `npm start`.

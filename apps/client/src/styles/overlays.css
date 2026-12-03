@@ -237,6 +237,61 @@
   margin-top: -4px;
 }
 
+.editor-public-note {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  background: rgba(232, 163, 61, 0.055);
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+}
+
+.editor-public-note .icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--gold);
+}
+
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-bottom: 9px;
+}
+
+.editor-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  padding: 9px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--danger-soft);
+  background: rgba(248, 113, 113, 0.07);
+  border: 1px solid rgba(248, 113, 113, 0.26);
+  border-radius: 10px;
+}
+
+.editor-confirm-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.editor-enter-hint {
+  margin: 5px 0 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
 .pill {
   display: inline-flex;
   gap: 5px;

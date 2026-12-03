@@ -248,9 +248,27 @@ Do not add a third saturated button color.
     (questions / comments / mixed), and edit buttons for both lists.
   - Cards: self-vote switch, tie rule (both / none), time per phase, minimum
     players, and the prompt-card editor.
+- `Lists`: room-wide switch that lets non-hosts open list editors and add entries.
+  Removing, clearing and resetting remain host-only.
 - Settings apply immediately; there is no Save button.
 - Question-rule changes clear the current prompt and the rotation so the table
   never shows a card from the old rules.
+
+### Lists editor
+
+- Opens from the per-game edit buttons in the setup panel.
+- Header: title, kind-specific hint, entry count, close button.
+- Rows show the entry and a host-only remove button.
+- Host toolbar: **Restore defaults** and **Clear all**. Both ask for inline
+  confirmation before replacing/emptying the list.
+- Add form stays focused after each submit; every `Enter` appends one entry.
+  Entries are sent append-only, so rapid presses never overwrite each other.
+- `.txt` import appends one entry per line (`#` comments skipped).
+- With public list editing on, non-hosts see the add form and import button, a
+  public-editing note, and no remove/clear/reset controls.
+- Lists may be empty. The editor shows an explicit "No entries yet" state; the
+  game that needs that list reports its own pool error when started.
+- List updates are broadcast, so multiple open editors see each other's changes.
 
 ### Toast
 
@@ -411,9 +429,11 @@ Do not add a third saturated button color.
 - Game setup panel: pick a game, edit lists, turn the clock on/off and choose
   15–120s per turn (for Guess/Impostor/Spy), configure Questions assignment and
   card pool, and configure Cards self-vote, tie rule and phase timer.
-- List editor: add, remove, import `.txt` (one entry per line, `#` comments
-  skipped, 1000-entry cap). Lists: words, locations, questions, comments, prompt
-  cards.
+- List editor: add one entry per `Enter` (append-only), remove, clear all,
+  restore defaults, import `.txt` (one entry per line, `#` comments skipped,
+  1000-entry cap). Lists: words, locations, questions, comments, prompt cards.
+- Public list editing: a room switch lets non-hosts add entries and import, while
+  remove/clear/reset stay host-only.
 - The panel is viewable by everyone; controls are disabled for non-hosts. If the
   host leaves, the next oldest player inherits the crown and tools.
 

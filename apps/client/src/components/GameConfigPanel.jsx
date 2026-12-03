@@ -22,10 +22,13 @@ export function GameConfigPanel({
   const turnClock = settings.turnClock ?? { enabled: false, seconds: 60 }
   const questions = settings.questions ?? { assignment: 'order', content: 'mixed' }
   const cards = settings.cards ?? { allowSelfVote: false, tieRule: 'both', timer: 0 }
+  const lists = settings.lists ?? { publicAdd: false }
+  const canEditLists = isAdmin || lists.publicAdd
 
   const updateClock = (patch) => onChangeSettings({ turnClock: { ...turnClock, ...patch } })
   const updateQuestions = (patch) => onChangeSettings({ questions: { ...questions, ...patch } })
   const updateCards = (patch) => onChangeSettings({ cards: { ...cards, ...patch } })
+  const updateLists = (patch) => onChangeSettings({ lists: { ...lists, ...patch } })
 
   return (
     <aside className="config-panel" aria-label={t('config.title')}>
@@ -82,7 +85,7 @@ export function GameConfigPanel({
         {mode === 'impostor' ? (
           <>
             <p className="config-copy">{t('config.wordsNote')}</p>
-            <button className="config-action" type="button" disabled={!isAdmin} onClick={() => onEditList('words')}>
+            <button className="config-action" type="button" disabled={!canEditLists} onClick={() => onEditList('words')}>
               <Icon name="edit" size={15} />
               {t('config.editWords')}
             </button>
@@ -92,7 +95,7 @@ export function GameConfigPanel({
         {mode === 'spy' ? (
           <>
             <p className="config-copy">{t('config.placesNote')}</p>
-            <button className="config-action" type="button" disabled={!isAdmin} onClick={() => onEditList('places')}>
+            <button className="config-action" type="button" disabled={!canEditLists} onClick={() => onEditList('places')}>
               <Icon name="edit" size={15} />
               {t('config.editPlaces')}
             </button>
@@ -148,11 +151,11 @@ export function GameConfigPanel({
             </div>
 
             <div className="config-actions">
-              <button className="config-action" type="button" disabled={!isAdmin} onClick={() => onEditList('questions')}>
+              <button className="config-action" type="button" disabled={!canEditLists} onClick={() => onEditList('questions')}>
                 <Icon name="edit" size={15} />
                 {t('config.editQuestions')}
               </button>
-              <button className="config-action" type="button" disabled={!isAdmin} onClick={() => onEditList('comments')}>
+              <button className="config-action" type="button" disabled={!canEditLists} onClick={() => onEditList('comments')}>
                 <Icon name="edit" size={15} />
                 {t('config.editComments')}
               </button>
@@ -222,7 +225,7 @@ export function GameConfigPanel({
             </div>
 
             <div className="config-actions">
-              <button className="config-action" type="button" disabled={!isAdmin} onClick={() => onEditList('prompts')}>
+              <button className="config-action" type="button" disabled={!canEditLists} onClick={() => onEditList('prompts')}>
                 <Icon name="edit" size={15} />
                 {t('config.editPromptCards')}
               </button>
@@ -271,6 +274,27 @@ export function GameConfigPanel({
             </div>
           </>
         ) : null}
+      </section>
+
+      <section className="config-section">
+        <p className="config-label">{t('config.lists')}</p>
+        <div className="config-row">
+          <div className="config-row-text">
+            <strong>{t('config.publicLists')}</strong>
+            <span>{t('config.publicListsNote')}</span>
+          </div>
+          <button
+            className={`switch ${lists.publicAdd ? 'on' : ''}`}
+            type="button"
+            role="switch"
+            aria-checked={lists.publicAdd}
+            aria-label={t('config.publicLists')}
+            disabled={!isAdmin}
+            onClick={() => updateLists({ publicAdd: !lists.publicAdd })}
+          >
+            <span className="knob" />
+          </button>
+        </div>
       </section>
     </aside>
   )

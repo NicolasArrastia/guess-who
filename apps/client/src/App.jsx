@@ -22,6 +22,7 @@ export default function App() {
     cards,
     palette,
     mode,
+    settings,
     lists,
     toast,
     result,
@@ -73,8 +74,8 @@ export default function App() {
   }, [screen])
 
   useEffect(() => {
-    if (!me?.admin) setEditorKind(null)
-  }, [me?.admin])
+    if (!me?.admin && !settings.lists?.publicAdd) setEditorKind(null)
+  }, [me?.admin, settings.lists?.publicAdd])
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -192,15 +193,21 @@ export default function App() {
         />
       ) : null}
 
-      {editorKind && me?.admin ? (
+      {editorKind && me && (me.admin || settings.lists?.publicAdd) ? (
         <ListEditor
           key={editorKind}
           kind={editorKind}
-          items={lists.kind === editorKind ? lists.items : []}
+          items={lists[editorKind]?.items ?? []}
+          loading={!lists[editorKind]?.loaded}
+          isAdmin={Boolean(me.admin)}
+          canAdd={Boolean(me.admin || settings.lists?.publicAdd)}
           onClose={() => setEditorKind(null)}
           onGetLists={game.getLists}
           onSaveLists={game.saveLists}
+          onAddEntries={game.addListEntries}
           onImportList={game.importList}
+          onClearList={game.clearList}
+          onResetList={game.resetList}
           notify={notify}
         />
       ) : null}
