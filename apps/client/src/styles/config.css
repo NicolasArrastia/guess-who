@@ -1,0 +1,403 @@
+.config-panel {
+  position: relative;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #2b2219, #1c1610);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    var(--shadow-md),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: config-in 0.26s var(--ease-out) both;
+}
+
+.config-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.config-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.config-head p {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.config-close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.035);
+  border-radius: 10px;
+}
+
+.config-note {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  background: rgba(232, 163, 61, 0.055);
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+}
+
+.config-note .icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--gold);
+}
+
+.config-section {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.config-section:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.config-label {
+  margin: 0;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.game-list {
+  display: grid;
+  gap: 3px;
+}
+
+.game-option {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 7px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.game-option:hover:not(:disabled),
+.game-option:focus-visible {
+  background: rgba(232, 163, 61, 0.08);
+}
+
+.game-option.on {
+  background: rgba(232, 163, 61, 0.11);
+  border-color: rgba(232, 163, 61, 0.25);
+}
+
+.game-option:disabled {
+  opacity: 0.62;
+}
+
+.game-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--gold);
+  background: rgba(232, 163, 61, 0.1);
+  border: 1px solid rgba(232, 163, 61, 0.22);
+  border-radius: 8px;
+}
+
+.game-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.game-text strong {
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.game-text small {
+  overflow: hidden;
+  font-size: 10.5px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-check {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--gold);
+}
+
+.config-copy {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.config-copy.subtle {
+  opacity: 0.8;
+}
+
+.config-sublabel {
+  margin: 4px 0 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.config-options {
+  display: grid;
+  gap: 4px;
+}
+
+.config-option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 7px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.config-option:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.config-option.on {
+  background: rgba(232, 163, 61, 0.08);
+  border-color: rgba(232, 163, 61, 0.45);
+}
+
+.config-option:disabled {
+  opacity: 0.6;
+}
+
+.config-option strong {
+  display: block;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.config-option small {
+  display: block;
+  margin-top: 1px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.config-radio {
+  position: relative;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.config-option.on .config-radio {
+  border-color: var(--gold);
+}
+
+.config-option.on .config-radio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.segmented button {
+  padding: 7px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+
+.segmented button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.segmented button.on {
+  color: var(--gold-bright);
+  background: rgba(232, 163, 61, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(232, 163, 61, 0.24);
+}
+
+.segmented button:disabled {
+  opacity: 0.5;
+}
+
+.config-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.config-action {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.config-action:hover:not(:disabled) {
+  background: rgba(232, 163, 61, 0.06);
+  border-color: var(--line-strong);
+}
+
+.config-action:disabled {
+  opacity: 0.42;
+}
+
+.config-action .icon {
+  color: var(--gold);
+}
+
+.config-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.config-row + .config-row {
+  border-top: 1px solid var(--line);
+}
+
+.config-row-text {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+
+.config-row-text strong {
+  font-size: 12.5px;
+}
+
+.config-row-text span {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.config-row select {
+  min-width: 80px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.config-row .switch {
+  width: 42px;
+  height: 24px;
+}
+
+.config-row .switch .knob {
+  width: 16px;
+  height: 16px;
+}
+
+.config-row .switch.on .knob {
+  transform: translateX(18px);
+}
+
+@keyframes config-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .config-panel {
+    position: fixed;
+    top: 64px;
+    right: 10px;
+    bottom: 80px;
+    width: min(360px, calc(100vw - 20px));
+    height: auto;
+    max-height: none;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (max-width: 620px) {
+  .config-panel {
+    top: 58px;
+    right: 8px;
+    bottom: 72px;
+    width: calc(100vw - 16px);
+    padding: 16px;
+  }
+}

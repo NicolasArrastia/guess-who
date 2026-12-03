@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { forgetStore, readStore, writeStore } from '../lib/storage.js'
 
-const DEFAULT_SETTINGS = { turnClock: { enabled: false, seconds: 60 } }
+const DEFAULT_SETTINGS = {
+  turnClock: { enabled: false, seconds: 60 },
+  questions: { assignment: 'order', content: 'mixed' },
+}
 const EMPTY_PALETTE = { avatars: [], colors: [] }
 
 /* Same-origin by default: that is what the Render deployment (server + client together)
@@ -24,6 +27,7 @@ export function useGame() {
   const [palette, setPalette] = useState(EMPTY_PALETTE)
   const [mode, setMode] = useState('guess')
   const [round, setRound] = useState(null)
+  const [prompt, setPrompt] = useState(null)
   const [myRole, setMyRole] = useState(null)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [turn, setTurn] = useState(null)
@@ -91,6 +95,7 @@ export function useGame() {
     setPalette(EMPTY_PALETTE)
     setMode('guess')
     setRound(null)
+    setPrompt(null)
     setMyRole(null)
     setSettings(DEFAULT_SETTINGS)
     setTurn(null)
@@ -145,6 +150,7 @@ export function useGame() {
         setMode(nextMode)
         roundRef.current = nextRound
         setRound(nextRound)
+        setPrompt(msg.prompt || null)
         if (msg.settings) setSettings(msg.settings)
         setTurn(msg.turn || null)
         if (!nextRound) {
@@ -446,6 +452,9 @@ export function useGame() {
     [send, showToast],
   )
 
+  const drawPrompt = useCallback(() => send({ t: 'drawPrompt' }), [send])
+  const assignPrompt = useCallback((targetId) => send({ t: 'assignPrompt', targetId }), [send])
+
   const getLists = useCallback(
     (kind) => {
       send({ t: 'getLists', kind })
@@ -469,9 +478,9 @@ export function useGame() {
 
   const saveSettings = useCallback(
     (nextSettings) => {
-      if (send({ t: 'setSettings', settings: nextSettings })) showToast({ key: 'settings.saved' })
+      send({ t: 'setSettings', settings: nextSettings })
     },
-    [send, showToast],
+    [send],
   )
 
   const startClock = useCallback(() => send({ t: 'startTurnClock' }), [send])
@@ -500,6 +509,7 @@ export function useGame() {
     palette,
     mode,
     round,
+    prompt,
     myRole,
     settings,
     turn,
@@ -522,6 +532,8 @@ export function useGame() {
     startRound,
     endRound,
     vote,
+    drawPrompt,
+    assignPrompt,
     getLists,
     saveLists,
     importList,

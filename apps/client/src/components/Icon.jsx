@@ -122,6 +122,13 @@ const ICONS = {
       <path d="m16 16 4.5 4.5" />
     </>
   ),
+  message: (
+    <>
+      <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-4 3v-4.2A8.5 8.5 0 1 1 21 11.5Z" />
+      <path d="M8 11h.01M12 11h.01M16 11h.01" />
+    </>
+  ),
+  chevronRight: <path d="m9 6 6 6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
 }
 

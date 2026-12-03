@@ -62,6 +62,32 @@ button:disabled {
   background: rgba(232, 163, 61, 0.35);
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 190, 128, 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(232, 190, 128, 0.25);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 190, 128, 0.4);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 :focus-visible {
   outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
@@ -459,6 +485,27 @@ select:focus {
   animation: fade-in 0.35s ease both;
 }
 
+.room-screen.config-open {
+  width: min(1160px, 100%);
+}
+
+.room-body {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-height: 0;
+}
+
+.room-body.config-open {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+}
+
+.config-scrim {
+  display: none;
+}
+
 .room-header {
   display: flex;
   flex: 0 0 auto;
@@ -821,6 +868,24 @@ select:focus {
 }
 
 /* ——— responsive shell ——— */
+
+@media (max-width: 900px) {
+  .room-body.config-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .config-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    display: block;
+    padding: 0;
+    background: rgba(8, 6, 4, 0.62);
+    border: 0;
+    backdrop-filter: blur(4px);
+    animation: fade-in 0.18s ease both;
+  }
+}
 
 @media (max-width: 620px) {
   .app {

@@ -1,20 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
-import { MODES } from '../lib/modes.js'
 import { Flag } from './Flag.jsx'
 import { Icon } from './Icon.jsx'
 
-export function RoomMenu({
-  mode,
-  isAdmin,
-  lang,
-  onToggleLang,
-  onSelectMode,
-  onEditList,
-  onOpenSettings,
-  onOpenHelp,
-  onLeave,
-}) {
+export function RoomMenu({ mode, lang, onToggleLang, onOpenConfig, onOpenHelp, onLeave }) {
   const { t, langName } = useI18n()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef(null)
@@ -40,8 +29,6 @@ export function RoomMenu({
     action?.()
   }
 
-  const canEditList = isAdmin && (mode === 'impostor' || mode === 'spy')
-
   return (
     <div className="menu-wrap" ref={wrapRef}>
       <button
@@ -58,52 +45,16 @@ export function RoomMenu({
 
       {open ? (
         <div className="menu" role="menu">
-          <p className="menu-label">{t('menu.mode')}</p>
-
-          {MODES.map((item) => {
-            const active = item.id === mode
-            return (
-              <button
-                key={item.id}
-                className={`menu-item ${active ? 'on' : ''}`}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                disabled={!isAdmin}
-                title={isAdmin ? undefined : t('menu.hostOnly')}
-                onClick={() => choose(() => onSelectMode(item.id))}
-              >
-                <span className="menu-icon">
-                  <Icon name={item.icon} size={17} />
-                </span>
-                <span className="menu-text">
-                  <span>{t(item.label)}</span>
-                  <small>{t(item.hint)}</small>
-                </span>
-                <Icon name="check" size={15} className="menu-check" />
-              </button>
-            )
-          })}
-
-          {isAdmin ? <div className="menu-sep" /> : null}
-
-          {canEditList ? (
-            <button className="menu-item host-entry" type="button" role="menuitem" onClick={() => choose(onEditList)}>
-              <span className="menu-icon">
-                <Icon name="edit" size={16} />
-              </span>
-              <span>{t(mode === 'impostor' ? 'menu.editWords' : 'menu.editPlaces')}</span>
-            </button>
-          ) : null}
-
-          {isAdmin ? (
-            <button className="menu-item host-entry" type="button" role="menuitem" onClick={() => choose(onOpenSettings)}>
-              <span className="menu-icon">
-                <Icon name="settings" size={16} />
-              </span>
-              <span>{t('menu.settings')}</span>
-            </button>
-          ) : null}
+          <button className="menu-item menu-config" type="button" role="menuitem" onClick={() => choose(onOpenConfig)}>
+            <span className="menu-icon">
+              <Icon name="settings" size={17} />
+            </span>
+            <span className="menu-text">
+              <span>{t('menu.configureMode')}</span>
+              <small>{t(`mode.${mode}`)}</small>
+            </span>
+            <Icon name="chevronRight" size={15} className="menu-hint" />
+          </button>
 
           <div className="menu-sep" />
 

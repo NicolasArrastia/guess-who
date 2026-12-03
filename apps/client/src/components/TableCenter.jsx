@@ -1,9 +1,11 @@
 import { useI18n } from '../i18n/I18nProvider.jsx'
+import { QuestionPrompt } from './QuestionPrompt.jsx'
 import { TurnClock } from './TurnClock.jsx'
 
 export function TableCenter({
   mode,
   round,
+  prompt,
   me,
   settings,
   turn,
@@ -13,6 +15,7 @@ export function TableCenter({
   onClockStart,
   onClockPause,
   onClockNext,
+  onDrawPrompt,
 }) {
   const { t } = useI18n()
   const clock = settings?.turnClock?.enabled ? (
@@ -26,6 +29,15 @@ export function TableCenter({
       onNext={onClockNext}
     />
   ) : null
+
+  if (mode === 'questions') {
+    return (
+      <div className="table-center question-center">
+        <span className="center-mode">{t('mode.questions')}</span>
+        <QuestionPrompt prompt={prompt} me={me} nameOf={nameOf} onDraw={onDrawPrompt} />
+      </div>
+    )
+  }
 
   if (mode === 'guess') {
     return (

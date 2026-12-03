@@ -4,12 +4,25 @@ import { IMPORT_MAX_CHARS } from '../lib/image.js'
 import { Icon } from './Icon.jsx'
 import { Modal } from './Modal.jsx'
 
+const TITLES = {
+  words: 'editor.wordsTitle',
+  places: 'editor.placesTitle',
+  questions: 'editor.questionsTitle',
+  comments: 'editor.commentsTitle',
+}
+
+const HINTS = {
+  questions: 'editor.questionsHint',
+  comments: 'editor.commentsHint',
+}
+
 export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onImportList, notify }) {
   const { t } = useI18n()
   const [entry, setEntry] = useState('')
   const fileRef = useRef(null)
   const inputRef = useRef(null)
   const loading = items.length === 0
+  const isPrompt = kind === 'questions' || kind === 'comments'
 
   useEffect(() => {
     onGetLists(kind)
@@ -19,7 +32,7 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
     event.preventDefault()
     const value = entry.trim()
     if (!value) {
-      notify({ key: 'editor.needWord', tone: 'error' })
+      notify({ key: isPrompt ? 'editor.needEntry' : 'editor.needWord', tone: 'error' })
       return
     }
     onSaveLists(kind, [...items, value])
@@ -38,10 +51,11 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
     onImportList(kind, await file.text())
   }
 
-  const title = t(kind === 'words' ? 'editor.wordsTitle' : 'editor.placesTitle')
+  const title = t(TITLES[kind] ?? 'editor.wordsTitle')
+  const hint = t(HINTS[kind] ?? 'editor.hint')
 
   return (
-    <Modal title={title} hint={t('editor.hint')} onClose={onClose} wide className="editor-sheet">
+    <Modal title={title} hint={hint} onClose={onClose} wide className="editor-sheet">
       <div className="editor-meta">
         <span className="pill">{t('editor.count', { n: items.length })}</span>
       </div>
@@ -52,7 +66,9 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
         ) : (
           items.map((item, index) => (
             <div className="editor-row" key={`${item}-${index}`}>
-              <span className="editor-pair">{item}</span>
+              <span className="editor-pair" title={item}>
+                {item}
+              </span>
               <button
                 className="icon-btn editor-x"
                 type="button"
@@ -73,9 +89,9 @@ export function ListEditor({ kind, items, onClose, onGetLists, onSaveLists, onIm
           ref={inputRef}
           value={entry}
           onChange={(event) => setEntry(event.target.value)}
-          maxLength={40}
+          maxLength={isPrompt ? 200 : 40}
           autoComplete="off"
-          placeholder={t('editor.ph')}
+          placeholder={t(isPrompt ? 'editor.phPrompt' : 'editor.ph')}
           disabled={loading}
         />
         <button className="btn btn-primary" type="submit" disabled={loading}>

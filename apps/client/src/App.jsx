@@ -8,7 +8,6 @@ import { ListEditor } from './components/ListEditor.jsx'
 import { LoginScreen } from './components/LoginScreen.jsx'
 import { ResultSheet } from './components/ResultSheet.jsx'
 import { RoomScreen } from './components/RoomScreen.jsx'
-import { SettingsSheet } from './components/SettingsSheet.jsx'
 import { Toast } from './components/Toast.jsx'
 import { ZoomModal } from './components/ZoomModal.jsx'
 import { blobFromTransfer, prepareImage } from './lib/image.js'
@@ -23,7 +22,6 @@ export default function App() {
     cards,
     palette,
     mode,
-    settings,
     lists,
     toast,
     result,
@@ -41,12 +39,10 @@ export default function App() {
   const [composer, setComposer] = useState(null)
   const [zoomCard, setZoomCard] = useState(null)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [editorOpen, setEditorOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [editorKind, setEditorKind] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
 
   const target = composer ? players.find((player) => player.id === composer.playerId) : null
-  const listKind = mode === 'impostor' ? 'words' : mode === 'spy' ? 'places' : null
   const nameOf = (id) => players.find((player) => player.id === id)?.username ?? t('name.left')
 
   const zoomCaption = zoomCard
@@ -72,16 +68,12 @@ export default function App() {
       setComposer(null)
       setZoomCard(null)
       setPickerOpen(false)
-      setEditorOpen(false)
-      setSettingsOpen(false)
+      setEditorKind(null)
     }
   }, [screen])
 
   useEffect(() => {
-    if (!me?.admin) {
-      setEditorOpen(false)
-      setSettingsOpen(false)
-    }
+    if (!me?.admin) setEditorKind(null)
   }, [me?.admin])
 
   useEffect(() => {
@@ -90,8 +82,7 @@ export default function App() {
       setComposer(null)
       setZoomCard(null)
       setPickerOpen(false)
-      setEditorOpen(false)
-      setSettingsOpen(false)
+      setEditorKind(null)
       setHelpOpen(false)
       dismissResult()
     }
@@ -135,14 +126,9 @@ export default function App() {
     setZoomCard(card)
   }
 
-  const openEditor = () => {
+  const openEditor = (kind) => {
     hideToast()
-    setEditorOpen(true)
-  }
-
-  const openSettings = () => {
-    hideToast()
-    setSettingsOpen(true)
+    setEditorKind(kind)
   }
 
   const openHelp = () => {
@@ -166,7 +152,6 @@ export default function App() {
           onCardZoom={openZoom}
           onImageDrop={handleImageDrop}
           onOpenEditor={openEditor}
-          onOpenSettings={openSettings}
           onOpenHelp={openHelp}
         />
       ) : (
@@ -207,21 +192,17 @@ export default function App() {
         />
       ) : null}
 
-      {editorOpen && listKind && me?.admin ? (
+      {editorKind && me?.admin ? (
         <ListEditor
-          key={listKind}
-          kind={listKind}
-          items={lists.kind === listKind ? lists.items : []}
-          onClose={() => setEditorOpen(false)}
+          key={editorKind}
+          kind={editorKind}
+          items={lists.kind === editorKind ? lists.items : []}
+          onClose={() => setEditorKind(null)}
           onGetLists={game.getLists}
           onSaveLists={game.saveLists}
           onImportList={game.importList}
           notify={notify}
         />
-      ) : null}
-
-      {settingsOpen && me?.admin ? (
-        <SettingsSheet settings={settings} onClose={() => setSettingsOpen(false)} onSave={game.saveSettings} />
       ) : null}
 
       {helpOpen ? <HelpSheet onClose={() => setHelpOpen(false)} /> : null}

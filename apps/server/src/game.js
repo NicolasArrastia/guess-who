@@ -1,5 +1,6 @@
 import {
   AVATARS,
+  COMMENTS,
   GRADIENTS,
   IMPORT_MAX_CHARS,
   IMAGE_PATTERN,
@@ -11,6 +12,9 @@ import {
   MIN_ROUND_PLAYERS,
   MODES,
   PLACES,
+  PROMPT_ASSIGNMENTS,
+  PROMPT_CONTENTS,
+  QUESTIONS,
   TURN_SECONDS,
   WORDS,
   defaultSettings,
@@ -21,8 +25,13 @@ import {
 
 const rooms = new Map()
 
-/* Each room carries its own editable copy of the two pools. */
-const listPool = (room, kind) => (kind === 'words' ? room.words : room.places)
+/* Each room carries its own editable copy of every pool. */
+const listPool = (room, kind) => {
+  if (kind === 'words') return room.words
+  if (kind === 'places') return room.places
+  if (kind === 'questions') return room.questions
+  return room.comments
+}
 const copyList = (items) => [...items]
 
 function makeCode() {
@@ -89,6 +98,7 @@ function broadcast(room) {
     cards: publicCards(room),
     settings: room.settings,
     turn: publicTurn(room),
+    prompt: room.prompt ? { ...room.prompt } : null,
   })
   for (const viewer of room.players.values()) {
     if (viewer.ws.readyState !== 1) continue
@@ -214,6 +224,12 @@ export function leaveRoom(ws) {
       checkEjection(room)
     }
   }
+
+  if (room.prompt && (room.prompt.drawerId === goneId || room.prompt.assigneeId === goneId)) {
+    room.prompt = null
+  }
+  if (room.questionTurnId === goneId) room.questionTurnId = null
+
   broadcast(room)
 }
 
@@ -266,25 +282,64 @@ function setMode(ws, msg) {
   room.mode = mode
   room.round = null
   room.cards = [] /* cards belong to the Guess Who game only */
+  room.prompt = null
+  room.questionTurnId = null
+  room.lastPromptText = null
   resetTurn(room)
   broadcast(room)
 }
 
-/* Host-only room settings. Unknown fields are ignored, invalid values rejected whole. */
+/* Host-only room settings. Unknown fields are ignored; each provided section is
+   validated before anything is written. */
 function setSettings(ws, msg) {
   const room = ws.room
   if (room.adminId !== ws.player.id) {
     return fail(ws, 'Only the host can change the room settings.', 'hostSettings')
   }
+
   const turn = msg?.settings?.turnClock
-  if (turn === undefined) return
-  if (typeof turn !== 'object' || turn === null) return fail(ws, 'Invalid settings.', 'settingsInvalid')
-  const seconds = Number(turn.seconds)
-  if (!TURN_SECONDS.includes(seconds)) return fail(ws, 'Unknown turn length.', 'settingsSeconds')
-  const next = { enabled: Boolean(turn.enabled), seconds }
-  const changed = next.enabled !== room.settings.turnClock.enabled || next.seconds !== room.settings.turnClock.seconds
-  room.settings.turnClock = next
-  if (changed) resetTurn(room) /* a settings change restarts the clock from scratch */
+  const questionSettings = msg?.settings?.questions
+  if (turn === undefined && questionSettings === undefined) return
+
+  let nextTurn = null
+  if (turn !== undefined) {
+    if (typeof turn !== 'object' || turn === null) return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    const seconds = Number(turn.seconds)
+    if (!TURN_SECONDS.includes(seconds)) return fail(ws, 'Unknown turn length.', 'settingsSeconds')
+    nextTurn = { enabled: Boolean(turn.enabled), seconds }
+  }
+
+  let nextQuestions = null
+  if (questionSettings !== undefined) {
+    if (typeof questionSettings !== 'object' || questionSettings === null) {
+      return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    }
+    const assignment = String(questionSettings.assignment ?? room.settings.questions.assignment)
+    const content = String(questionSettings.content ?? room.settings.questions.content)
+    if (!PROMPT_ASSIGNMENTS.includes(assignment)) return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    if (!PROMPT_CONTENTS.includes(content)) return fail(ws, 'Invalid settings.', 'settingsInvalid')
+    nextQuestions = { assignment, content }
+  }
+
+  if (nextTurn) {
+    const changed =
+      nextTurn.enabled !== room.settings.turnClock.enabled || nextTurn.seconds !== room.settings.turnClock.seconds
+    room.settings.turnClock = nextTurn
+    if (changed) resetTurn(room) /* a settings change restarts the clock from scratch */
+  }
+
+  if (nextQuestions) {
+    const changed =
+      nextQuestions.assignment !== room.settings.questions.assignment ||
+      nextQuestions.content !== room.settings.questions.content
+    room.settings.questions = nextQuestions
+    if (changed) {
+      /* The visible prompt and the rotation belong to the previous rules. */
+      room.prompt = null
+      room.questionTurnId = null
+    }
+  }
+
   broadcast(room)
 }
 
@@ -309,12 +364,14 @@ function setLists(ws, msg) {
   const items = []
   for (const entry of incoming) {
     const item = sanitize(entry, LIST_MAX_CHARS)
-    if (!item) return fail(ws, 'Each entry needs a word.', 'listEntry')
+    if (!item) return fail(ws, 'Each entry needs text.', 'listEntry')
     items.push(item)
   }
   const unique = dedupe(items)
   if (kind === 'words') ws.room.words = unique
-  else ws.room.places = unique
+  else if (kind === 'places') ws.room.places = unique
+  else if (kind === 'questions') ws.room.questions = unique
+  else ws.room.comments = unique
   ws.send(JSON.stringify({ t: 'lists', kind, items: unique }))
 }
 
@@ -343,10 +400,77 @@ function importList(ws, msg) {
   ws.send(JSON.stringify({ t: 'lists', kind, items: pool, added }))
 }
 
+/* ——— Questions mode ———
+
+   The room holds the current prompt plus the next seat for the "in order"
+   variant. Drawing is open to every player; only the drawer may point at who
+   answers in the "target" variant. */
+
+function drawPrompt(ws) {
+  const room = ws.room
+  if (room.mode !== 'questions') return fail(ws, 'Draw a card in Questions mode.', 'promptMode')
+
+  const content = room.settings.questions.content
+  const pool = []
+  if (content !== 'comments') {
+    for (const text of room.questions) pool.push({ text, type: 'question' })
+  }
+  if (content !== 'questions') {
+    for (const text of room.comments) pool.push({ text, type: 'comment' })
+  }
+  if (pool.length === 0) return fail(ws, 'Add at least one question or comment first.', 'promptPool')
+
+  let picked = pool[Math.floor(Math.random() * pool.length)]
+  /* Avoid dealing the exact same card twice in a row when there is another one. */
+  if (pool.length > 1 && picked.text === room.lastPromptText) {
+    const index = pool.findIndex((entry) => entry.text === picked.text)
+    picked = pool[(index + 1) % pool.length]
+  }
+  room.lastPromptText = picked.text
+
+  const assignment = room.settings.questions.assignment
+  let assigneeId = null
+  if (assignment === 'order') {
+    const ids = [...room.players.keys()]
+    if (ids.length === 0) return
+    if (!ids.includes(room.questionTurnId)) room.questionTurnId = ids[0]
+    assigneeId = room.questionTurnId
+    room.questionTurnId = ids[(ids.indexOf(assigneeId) + 1) % ids.length]
+  }
+
+  room.prompt = {
+    id: crypto.randomUUID(),
+    text: picked.text,
+    type: picked.type,
+    drawerId: ws.player.id,
+    assigneeId,
+    assignment,
+  }
+  broadcast(room)
+}
+
+function assignPrompt(ws, msg) {
+  const room = ws.room
+  if (room.mode !== 'questions') return fail(ws, 'Draw a card in Questions mode.', 'promptMode')
+  if (!room.prompt) return fail(ws, 'Draw a card first.', 'promptNone')
+  if (room.prompt.assignment !== 'target') {
+    return fail(ws, 'This card already has a fixed destination.', 'promptFixed')
+  }
+  if (room.prompt.drawerId !== ws.player.id) {
+    return fail(ws, 'Only the player who drew the card can choose who answers.', 'promptDrawer')
+  }
+  const target = room.players.get(sanitize(msg?.targetId, 64))
+  if (!target || target.id === ws.player.id) return fail(ws, 'Choose another player.', 'promptTarget')
+  room.prompt.assigneeId = target.id
+  broadcast(room)
+}
+
 function startRound(ws) {
   const room = ws.room
   if (room.adminId !== ws.player.id) return fail(ws, 'Only the host can start a round.', 'hostStart')
-  if (room.mode === 'guess') return fail(ws, 'Start a round in Impostor or Spy mode.', 'roundMode')
+  if (room.mode !== 'impostor' && room.mode !== 'spy') {
+    return fail(ws, 'Start a round in Impostor or Spy mode.', 'roundMode')
+  }
   if (room.round?.status === 'active') return fail(ws, 'A round is already in progress.', 'roundActive')
   if (room.players.size < MIN_ROUND_PLAYERS) {
     return fail(ws, `You need at least ${MIN_ROUND_PLAYERS} players to start.`, 'roundPlayers')
@@ -460,6 +584,8 @@ function handleGameMessage(ws, msg) {
   if (msg?.t === 'startTurnClock') return ws.room ? startClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'pauseTurnClock') return ws.room ? pauseClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
   if (msg?.t === 'nextTurn') return ws.room ? nextClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'drawPrompt') return ws.room ? drawPrompt(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'assignPrompt') return ws.room ? assignPrompt(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
 
   const username = sanitize(msg?.username, 20)
   if (!username) return fail(ws, 'Username is required.', 'username')
@@ -474,6 +600,11 @@ function handleGameMessage(ws, msg) {
       round: null,
       words: copyList(WORDS),
       places: copyList(PLACES),
+      questions: copyList(QUESTIONS),
+      comments: copyList(COMMENTS),
+      prompt: null,
+      questionTurnId: null,
+      lastPromptText: null,
       settings: defaultSettings(),
       turn: { playerId: null, endsAt: null, running: false },
     }

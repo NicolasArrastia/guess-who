@@ -4,6 +4,8 @@ export function Seat({
   player,
   isMe,
   active,
+  spotlight,
+  targetable,
   myVote,
   held,
   over,
@@ -15,7 +17,7 @@ export function Seat({
 }) {
   return (
     <button
-      className={`seat ${isMe ? 'me' : ''} ${active ? 'turn-active' : ''} ${myVote ? 'my-vote' : ''} ${over ? 'over' : ''}`}
+      className={`seat ${isMe ? 'me' : ''} ${active ? 'turn-active' : ''} ${spotlight ? 'spotlight' : ''} ${targetable ? 'targetable' : ''} ${myVote ? 'my-vote' : ''} ${over ? 'over' : ''}`}
       type="button"
       style={{ left: position.left, top: position.top, '--seat-bg': player.avatar.color }}
       data-player-id={player.id}

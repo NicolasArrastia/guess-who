@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
+import { GameConfigPanel } from './GameConfigPanel.jsx'
 import { Icon } from './Icon.jsx'
 import { RoleBanner } from './RoleBanner.jsx'
 import { RoomMenu } from './RoomMenu.jsx'
@@ -12,7 +13,6 @@ export function RoomScreen({
   onCardZoom,
   onImageDrop,
   onOpenEditor,
-  onOpenSettings,
   onOpenHelp,
 }) {
   const { t, lang, setLang } = useI18n()
@@ -23,6 +23,7 @@ export function RoomScreen({
     cards,
     mode,
     round,
+    prompt,
     myRole,
     settings,
     turn,
@@ -37,13 +38,25 @@ export function RoomScreen({
     startClock,
     pauseClock,
     nextTurn,
+    drawPrompt,
+    assignPrompt,
     leaveRoom,
   } = game
 
   const [copied, setCopied] = useState(false)
+  const [configOpen, setConfigOpen] = useState(false)
   const copyTimerRef = useRef(null)
 
   useEffect(() => () => clearTimeout(copyTimerRef.current), [])
+
+  useEffect(() => {
+    if (!configOpen) return
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setConfigOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [configOpen])
 
   const copyCode = async () => {
     try {
@@ -61,6 +74,10 @@ export function RoomScreen({
       onOpenPicker()
       return
     }
+    if (mode === 'questions') {
+      if (prompt?.assignment === 'target' && prompt.drawerId === me.id) assignPrompt(player.id)
+      return
+    }
     if (mode !== 'guess') {
       vote(player.id)
       return
@@ -69,11 +86,11 @@ export function RoomScreen({
   }
 
   const status = players.length === 1 ? t('status.one') : t('status.players', { n: players.length })
-  const hint = t(mode === 'guess' ? 'hint.guess' : 'hint.round')
+  const hint = t(mode === 'guess' ? 'hint.guess' : mode === 'questions' ? 'hint.questions' : 'hint.round')
   const canClear = mode === 'guess' && me.admin && cards.length > 0
 
   return (
-    <section className="room-screen" aria-label={t('room.label')}>
+    <section className={`room-screen ${configOpen ? 'config-open' : ''}`} aria-label={t('room.label')}>
       <header className="room-header">
         <div className="room-id">
           <span className="room-label">{t('room.label')}</span>
@@ -99,38 +116,59 @@ export function RoomScreen({
 
           <RoomMenu
             mode={mode}
-            isAdmin={Boolean(me.admin)}
             lang={lang}
             onToggleLang={() => setLang(lang === 'en' ? 'es' : 'en')}
-            onSelectMode={setGameMode}
-            onEditList={onOpenEditor}
-            onOpenSettings={onOpenSettings}
+            onOpenConfig={() => setConfigOpen(true)}
             onOpenHelp={onOpenHelp}
             onLeave={leaveRoom}
           />
         </div>
       </header>
 
-      <Table
-        players={players}
-        me={me}
-        cards={cards}
-        mode={mode}
-        round={round}
-        settings={settings}
-        turn={turn}
-        flipped={flipped}
-        onSeatClick={handleSeatClick}
-        onCardZoom={onCardZoom}
-        onFlip={toggleFlip}
-        onRemoveCard={removeCard}
-        onImageDrop={onImageDrop}
-        onStartRound={startRound}
-        onEndRound={endRound}
-        onClockStart={startClock}
-        onClockPause={pauseClock}
-        onClockNext={nextTurn}
-      />
+      <div className={`room-body ${configOpen ? 'config-open' : ''}`}>
+        <Table
+          players={players}
+          me={me}
+          cards={cards}
+          mode={mode}
+          round={round}
+          prompt={prompt}
+          settings={settings}
+          turn={turn}
+          flipped={flipped}
+          onSeatClick={handleSeatClick}
+          onCardZoom={onCardZoom}
+          onFlip={toggleFlip}
+          onRemoveCard={removeCard}
+          onImageDrop={onImageDrop}
+          onStartRound={startRound}
+          onEndRound={endRound}
+          onClockStart={startClock}
+          onClockPause={pauseClock}
+          onClockNext={nextTurn}
+          onDrawPrompt={drawPrompt}
+        />
+
+        {configOpen ? (
+          <>
+            <button
+              className="config-scrim"
+              type="button"
+              aria-label={t('common.close')}
+              onClick={() => setConfigOpen(false)}
+            />
+            <GameConfigPanel
+              mode={mode}
+              isAdmin={Boolean(me.admin)}
+              settings={settings}
+              onSelectMode={setGameMode}
+              onChangeSettings={game.saveSettings}
+              onEditList={onOpenEditor}
+              onClose={() => setConfigOpen(false)}
+            />
+          </>
+        ) : null}
+      </div>
 
       <footer className="room-footer">
         {myRole && round ? <RoleBanner role={myRole} /> : <p className="room-hint">{hint}</p>}

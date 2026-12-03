@@ -117,12 +117,14 @@ and seat entrances. All animation is disabled under `prefers-reduced-motion`.
 .app
 └─ .room-screen (or .login-screen)
    ├─ .room-header        room code, copy, player count, clear, menu
-   ├─ .table-wrap         flexible, centered square stage
-   │  └─ .table-stage     width: min(100%, calc(100dvh - 206px)); aspect-ratio: 1
-   │     ├─ .table        wood rim + felt
-   │     ├─ .table-center wordmark / round controls / clock
-   │     ├─ .table-cards  cards at 24.5% radius
-   │     └─ .seats        seats at 42% radius
+   ├─ .room-body          grid; one column normally
+   │  ├─ .table-wrap      flexible, centered square stage
+   │  │  └─ .table-stage  width: min(100%, calc(100dvh - 206px)); aspect-ratio: 1
+   │  │     ├─ .table        wood rim + felt
+   │  │     ├─ .table-center wordmark / round controls / clock / prompt
+   │  │     ├─ .table-cards  cards at 24.5% radius
+   │  │     └─ .seats        seats at 42% radius
+   │  └─ .config-panel    right column when `.room-body.config-open`
    └─ .room-footer        role banner or hint, then player count
 ```
 
@@ -131,6 +133,10 @@ and seat entrances. All animation is disabled under `prefers-reduced-motion`.
   padding.
 - The table is always square and never grows past the space left by header,
   footer, and page padding.
+- Opening the game setup panel widens `.room-screen` to `1160px` and switches
+  `.room-body` to `minmax(0, 1fr) minmax(300px, 360px)`: the table stays left,
+  the panel takes the right column. On `≤ 900px` the panel becomes a fixed
+  right drawer with a scrim instead.
 - The footer keeps a fixed-ish height: role banner or hint first, player count
   last. This keeps the table from jumping between modes.
 
@@ -138,12 +144,13 @@ and seat entrances. All animation is disabled under `prefers-reduced-motion`.
 
 | Breakpoint | Change |
 | --- | --- |
+| `≤ 900px` | Game setup becomes a fixed right drawer with a scrim; the table keeps its width |
 | `≤ 620px` | Smaller app padding, seats `80px`, avatars `47px`, copy label hidden, clear button becomes icon-only, menu becomes a fixed sheet under the header, toast sits at `bottom: 78px` |
 | `≤ 430px` | Tighter login padding, player-count pill hidden |
 | Short screens | The table stage shrinks first; no layout should overflow the viewport |
 
-Internal scrolling is allowed only inside `.menu`, `.sheet`, `.editor-list`, and
-`.zoom-card`. The page itself must never scroll.
+Internal scrolling is allowed only inside `.menu`, `.sheet`, `.editor-list`,
+`.zoom-card`, and `.config-panel`. The page itself must never scroll.
 
 ---
 
@@ -219,11 +226,29 @@ Do not add a third saturated button color.
 
 - Trigger is a square icon button in the header.
 - Panel is right-aligned, `274px` wide, scrolls internally.
-- Sections: game mode, host tools, help/language, leave.
-- Mode rows show an icon, title, one-line explanation, and a check when active.
-- Host-only rows are hidden for non-hosts; disabled mode rows explain why via
-  `title`.
+- Sections: one "Configure game" row with the active game as subtitle, then
+  help/language, then leave.
 - Clicking outside or pressing Escape closes it.
+
+### Game setup panel
+
+- Opened from the menu; available to everyone, but only the host can change
+  controls. Non-hosts see a host-only note.
+- On desktop it is the right column of `.room-body`; the table moves left and
+  keeps its square stage. On `≤ 900px` it becomes a fixed right drawer with a
+  scrim.
+- Top: title, one-line subtitle, close button.
+- `Games`: four selectable rows (Who am I, Impostor, Spy, Questions) with icon,
+  name, one-line explanation, and a brass check on the active game.
+- `Options`: per-game settings.
+  - Who am I: short rules note.
+  - Impostor/Spy: list description, edit-list button, minimum-player note, turn
+    clock.
+  - Questions: who answers (in order / drawer points / open floor), card pool
+    (questions / prompts / mixed), and edit buttons for both lists.
+- Settings apply immediately; there is no Save button.
+- Question-rule changes clear the current prompt and the rotation so the table
+  never shows a card from the old rules.
 
 ### Toast
 
@@ -252,6 +277,9 @@ Do not add a third saturated button color.
 - Held-card badge on the left; vote-count badge on the top right.
 - `me` uses a brass ring. Turn holder uses cyan ring + pulsing glow + bobbing
   pointer. Current vote uses an amber ring.
+- In Questions, the answering player gets an amber spotlight ring. When the
+  drawer must point, every other seat gets a brass "targetable" ring and a
+  crosshair cursor.
 - Seats are real `<button>` elements with descriptive labels.
 
 ### Turn clock
@@ -272,7 +300,8 @@ Do not add a third saturated button color.
 ### Help
 
 - Available from the login card and the room menu.
-- Three mode cards (Who am I / Impostor / Spy) plus a cyan "Good to know" box.
+- Four mode cards (Who am I / Impostor / Spy / Questions) plus a cyan
+  "Good to know" box.
 - Copy explains what to click, not just what the mode is called.
 
 ---
@@ -319,13 +348,35 @@ Do not add a third saturated button color.
 - Majority vote ends the round and opens the result sheet.
 - Ending the round manually or the impostor leaving also ends it.
 
+### Questions
+
+- The deck is the room's `questions` and `comments` lists. The host picks
+  Questions, Prompts, or Mixed.
+- Any player can draw. The server avoids repeating the immediately previous
+  card; the new prompt is broadcast to everyone.
+- **In order**: the server keeps a rotating seat pointer. Each draw is assigned
+  to the next player, then the pointer advances. The table shows "For <name>"
+  and spotlights that seat.
+- **Drawer points**: the draw starts unassigned. Only the drawer can tap another
+  seat; all targetable seats show a brass ring. After the pick the prompt says
+  "<name> answers" and that seat gets the spotlight. The drawer can change the
+  target until the next draw.
+- **Open floor**: no assignee. The card says "Everyone can answer" and nobody is
+  spotlighted.
+- Every card says "Answer out loud — no typing." There is no text input in this
+  mode.
+- Drawing again replaces the prompt. A rule change, game change, or the
+  drawer/assignee leaving clears it.
+
 ### Host tools
 
-- Room settings: turn clock on/off and 15–120s per turn.
+- Game setup panel: pick a game, edit lists, turn the clock on/off and choose
+  15–120s per turn (except Questions), and configure Questions assignment and
+  card pool.
 - List editor: add, remove, import `.txt` (one entry per line, `#` comments
-  skipped, 1000-entry cap).
-- Host-only rows are hidden for everyone else; if the host leaves, the next
-  oldest player inherits the crown and tools.
+  skipped, 1000-entry cap). Lists: words, locations, questions, prompts.
+- The panel is viewable by everyone; controls are disabled for non-hosts. If the
+  host leaves, the next oldest player inherits the crown and tools.
 
 ---
 
@@ -351,6 +402,7 @@ Do not add a third saturated button color.
 | Click own seat | Avatar picker |
 | Click another seat (Who am I) | Card composer |
 | Click another seat (round) | Cast/retract vote |
+| Click another seat (Questions, drawer pointed mode) | Assign that player to answer |
 | Click face-down own card | Flip face up |
 | Click face-up card | Zoom |
 | Drag image onto a seat/card | Open composer with image |
@@ -358,10 +410,11 @@ Do not add a third saturated button color.
 | `Enter` in username | Create room |
 | `Enter` in room code | Join room |
 | `Enter` on a seat/card | Activate that control |
-| `Escape` | Close menu, modal, picker, zoom, result |
-| Menu → mode row | Host changes mode; everyone gets a toast |
-| Menu → Edit list | Host opens word/location editor |
-| Menu → Settings | Host opens turn-clock settings |
+| `Escape` | Close menu, config panel, modal, picker, zoom, result |
+| Menu → Configure game | Open the right-side game setup panel |
+| Panel → game row | Host changes the active game |
+| Panel → Questions options | Host changes assignment, card pool, or opens list editors |
+| Table center → Draw | Draw a random question/prompt for everyone |
 
 ---
 
@@ -382,15 +435,17 @@ apps/client/src/
 │  ├─ modes.js              mode metadata
 │  └─ storage.js            safe localStorage helpers
 ├─ components/
-│  ├─ App chrome: LoginScreen, RoomScreen, RoomMenu
-│  ├─ table: Table, Seat, PlayerCard, TableCenter, TurnClock, RoleBanner
-│  ├─ sheets: Modal, Composer, ZoomModal, ListEditor, SettingsSheet,
-│  │            ResultSheet, AvatarPicker, HelpSheet
+│  ├─ App chrome: LoginScreen, RoomScreen, RoomMenu, GameConfigPanel
+│  ├─ table: Table, Seat, PlayerCard, TableCenter, TurnClock, RoleBanner,
+│  │          QuestionPrompt
+│  ├─ sheets: Modal, Composer, ZoomModal, ListEditor, ResultSheet,
+│  │            AvatarPicker, HelpSheet
 │  └─ primitives: Icon, Flag, Toast, BrandMark
 └─ styles/
    ├─ tokens.css            colors, type, radii, shadows, easing
    ├─ base.css              reset, shell, buttons, login, header, menu, toast
-   ├─ table.css             table, seats, cards, clock, role banner
+   ├─ table.css             table, seats, cards, clock, prompt, role banner
+   ├─ config.css            right-side game setup panel + mobile drawer
    └─ overlays.css          modal shell and every sheet
 ```
 
