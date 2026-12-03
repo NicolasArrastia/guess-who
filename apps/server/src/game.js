@@ -1,95 +1,29 @@
-import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
-import { extname, join as joinPath, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { WebSocketServer } from 'ws'
-
-const PORT = Number(process.env.PORT) || 3001
-const DIST = fileURLToPath(new URL('../client/dist/', import.meta.url))
-const MAX_TEXT = 200
-const MAX_IMAGE_CHARS = 1_500_000
-const IMAGE_PATTERN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/
-
-const AVATARS = ['🐸', '🦊', '🐼', '🐯', '🦁', '🐨', '🐵', '🦉', '🐙', '🦄', '🐝', '🐬']
-const GRADIENTS = [
-  'linear-gradient(135deg,#f87171,#ef4444)',
-  'linear-gradient(135deg,#fb923c,#f97316)',
-  'linear-gradient(135deg,#fbbf24,#f59e0b)',
-  'linear-gradient(135deg,#a3e635,#84cc16)',
-  'linear-gradient(135deg,#34d399,#10b981)',
-  'linear-gradient(135deg,#22d3ee,#06b6d4)',
-  'linear-gradient(135deg,#60a5fa,#3b82f6)',
-  'linear-gradient(135deg,#a78bfa,#8b5cf6)',
-  'linear-gradient(135deg,#f472b6,#ec4899)',
-]
-
-const MODES = ['guess', 'impostor', 'spy']
-const MIN_ROUND_PLAYERS = 3
-const LIST_KINDS = ['words', 'places']
-const LIST_MAX_ENTRIES = 1000
-const LIST_MAX_CHARS = 40
-const IMPORT_MAX_CHARS = 200_000
-const TURN_SECONDS = [15, 30, 45, 60, 90, 120]
-
-/* Round secrets for the impostor / spy rounds, shown to the honest players as-is.
-   Entries are plain Spanish strings: the UI language setting never translates them. */
-const WORDS = [
-  'gato', 'perro', 'elefante', 'tigre', 'conejo', 'delfín', 'águila', 'rana', 'caballo', 'león',
-  'mono', 'búho', 'oso', 'zorro', 'ratón', 'jirafa', 'serpiente', 'tiburón', 'pingüino', 'koala',
-  'mariposa', 'abeja', 'tortuga', 'araña', 'ciervo', 'dinosaurio', 'dragón', 'unicornio',
-  'pizza', 'pan', 'leche', 'queso', 'manzana', 'plátano', 'fresa', 'uva', 'sandía', 'tomate',
-  'huevo', 'arroz', 'pollo', 'pescado', 'hamburguesa', 'helado', 'chocolate', 'café', 'jugo',
-  'agua', 'fuego', 'nieve', 'lluvia', 'sol', 'luna', 'estrella', 'nube', 'hielo', 'arena',
-  'volcán', 'cascada', 'árbol', 'flor', 'roca', 'río', 'océano', 'isla', 'montaña', 'desierto',
-  'casa', 'escuela', 'hospital', 'oficina', 'biblioteca', 'fábrica', 'mochila', 'cuchara', 'tenedor', 'cuchillo',
-  'plato', 'vaso', 'botella', 'llave', 'teléfono', 'libro', 'silla', 'mesa', 'ventana', 'puerta',
-  'reloj', 'zapato', 'sombrero', 'pelota', 'guitarra', 'cámara', 'computadora', 'dinero', 'tren', 'avión',
-  'bicicleta', 'coche', 'barco', 'vela', 'espejo', 'lápiz', 'paraguas', 'globo', 'cohete', 'cactus',
-  'faro', 'puente', 'torre', 'música', 'película', 'regalo', 'fiesta', 'juguete', 'bruja', 'mago',
-  'mano', 'cabeza', 'corazón', 'oreja', 'nariz', 'boca',
-]
-
-const PLACES = [
-  'playa', 'aeropuerto', 'hospital', 'escuela', 'restaurante', 'supermercado', 'cine', 'biblioteca', 'parque', 'zoológico',
-  'museo', 'hotel', 'banco', 'granja', 'camping', 'montaña', 'isla', 'estación de tren', 'estadio', 'circo',
-  'parque de atracciones', 'estación espacial', 'submarino', 'desierto', 'bosque', 'ciudad', 'comisaría', 'iglesia', 'boda', 'concierto',
-  'casa embrujada', 'ártico', 'jungla', 'castillo', 'teatro', 'casino', 'peluquería', 'puerto', 'mercado', 'panadería',
-  'laboratorio', 'observatorio', 'cementerio', 'catedral', 'embajada', 'ayuntamiento', 'túnel', 'costa', 'piscina', 'gimnasio',
-  'discoteca', 'cueva', 'taberna', 'granero', 'huerto', 'duna', 'refugio de montaña', 'base lunar', 'tobogán', 'mercadillo',
-]
+import {
+  AVATARS,
+  GRADIENTS,
+  IMPORT_MAX_CHARS,
+  IMAGE_PATTERN,
+  LIST_KINDS,
+  LIST_MAX_CHARS,
+  LIST_MAX_ENTRIES,
+  MAX_IMAGE_CHARS,
+  MAX_TEXT,
+  MIN_ROUND_PLAYERS,
+  MODES,
+  PLACES,
+  TURN_SECONDS,
+  WORDS,
+  defaultSettings,
+  dedupe,
+  sanitize,
+  sanitizeText,
+} from './config.js'
 
 const rooms = new Map()
 
 /* Each room carries its own editable copy of the two pools. */
 const listPool = (room, kind) => (kind === 'words' ? room.words : room.places)
 const copyList = (items) => [...items]
-
-/* Keep order, drop case-insensitive repeats. */
-function dedupe(items) {
-  const seen = new Set()
-  return items.filter((item) => {
-    const key = item.toLocaleLowerCase()
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
-
-/* Host-editable room settings, mirrored to every client through the state broadcast. */
-const defaultSettings = () => ({ turnClock: { enabled: false, seconds: 60 } })
-
-const sanitize = (value, max) =>
-  String(value ?? '')
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .trim()
-    .slice(0, max)
-
-const sanitizeText = (value, max) =>
-  String(value ?? '')
-    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    .slice(0, max)
 
 function makeCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -108,7 +42,13 @@ function avatarFor(id) {
 
 const publicView = (player) => ({ id: player.id, username: player.username, avatar: player.avatar })
 
-const publicCard = (card) => ({ id: card.id, fromId: card.fromId, toId: card.toId, text: card.text, image: card.image })
+const publicCard = (card) => ({
+  id: card.id,
+  fromId: card.fromId,
+  toId: card.toId,
+  text: card.text,
+  image: card.image,
+})
 
 function snapshot(room) {
   return [...room.players.values()].map((player) => ({
@@ -122,6 +62,22 @@ const publicCards = (room) => room.cards.map(publicCard)
 
 /* The turn clock: who holds the floor and when their time runs out. */
 const publicTurn = (room) => ({ ...room.turn })
+
+/* Public (never leaks the secret or who the hidden role belongs to mid-round). */
+function publicRound(room) {
+  const round = room.round
+  if (!round) return null
+  return {
+    id: round.id,
+    kind: round.kind,
+    status: round.status,
+    votes: Object.fromEntries(round.votes),
+    ejectedId: round.ejectedId,
+    winner: round.winner,
+    reason: round.reason,
+    ...(round.status === 'ended' ? { impostorId: round.impostorId } : {}),
+  }
+}
 
 function broadcast(room) {
   const state = JSON.stringify({
@@ -160,6 +116,16 @@ function advanceTurn(room) {
   room.turn.playerId = playerId
   room.turn.endsAt = Date.now() + turnDuration(room)
   room.turn.running = true
+}
+
+/* One ticker drives every room's turn clock. */
+export function tickTurnClocks() {
+  const now = Date.now()
+  for (const room of rooms.values()) {
+    if (!room.turn.running || !room.turn.endsAt || now < room.turn.endsAt) continue
+    advanceTurn(room)
+    broadcast(room)
+  }
 }
 
 /* Host-only clock controls: start / pause / skip. */
@@ -221,7 +187,7 @@ function join(ws, username, room) {
   broadcast(room)
 }
 
-function leave(ws) {
+export function leaveRoom(ws) {
   const room = ws.room
   if (!room) return
   const goneId = ws.player.id
@@ -254,22 +220,6 @@ function leave(ws) {
 /* The `code` lets the client translate the message in the player's language. */
 function fail(ws, message, code) {
   ws.send(JSON.stringify({ t: 'error', message, code }))
-}
-
-/* Public (never leaks the secret or who the hidden role belongs to mid-round). */
-function publicRound(room) {
-  const round = room.round
-  if (!round) return null
-  return {
-    id: round.id,
-    kind: round.kind,
-    status: round.status,
-    votes: Object.fromEntries(round.votes),
-    ejectedId: round.ejectedId,
-    winner: round.winner,
-    reason: round.reason,
-    ...(round.status === 'ended' ? { impostorId: round.impostorId } : {}),
-  }
 }
 
 /* Private, one-per-player: the honest players get the shared secret. */
@@ -493,112 +443,51 @@ function changeAvatar(ws, msg) {
   broadcast(ws.room)
 }
 
-const server = createServer(async (req, res) => {
-  const path = req.url === '/' ? '/index.html' : req.url.split('?')[0]
-  const file = joinPath(DIST, normalize(path).replace(/^(\.\.[/\\])+/, ''))
-  try {
-    const body = await readFile(file)
-    const types = {
-      '.html': 'text/html; charset=utf-8',
-      '.js': 'text/javascript; charset=utf-8',
-      '.css': 'text/css; charset=utf-8',
-      '.svg': 'image/svg+xml',
-      '.ico': 'image/x-icon',
-    }
-    res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
-    res.end(body)
-  } catch {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
-    res.end('Client not built. Run `npm run build`, or use `npm run dev`.')
-  }
-})
+function handleGameMessage(ws, msg) {
+  if (msg?.t === 'pong') return
+  if (msg?.t === 'addCard') return ws.room ? addCard(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'removeCard') return ws.room ? removeCard(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'clearCards') return ws.room ? clearCards(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'avatar') return ws.room ? changeAvatar(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'setMode') return ws.room ? setMode(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'startRound') return ws.room ? startRound(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'endRound') return ws.room ? endRound(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'vote') return ws.room ? castVote(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'getLists') return ws.room ? getLists(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'setLists') return ws.room ? setLists(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'importList') return ws.room ? importList(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'setSettings') return ws.room ? setSettings(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'startTurnClock') return ws.room ? startClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'pauseTurnClock') return ws.room ? pauseClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
+  if (msg?.t === 'nextTurn') return ws.room ? nextClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
 
-const onListenError = (err) => {
-  console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is already in use.` : err.message)
-  process.exit(1)
+  const username = sanitize(msg?.username, 20)
+  if (!username) return fail(ws, 'Username is required.', 'username')
+  if (ws.room) return fail(ws, 'Already in a room.', 'alreadyIn')
+
+  if (msg?.t === 'create') {
+    const room = {
+      code: makeCode(),
+      players: new Map(),
+      cards: [],
+      mode: 'guess',
+      round: null,
+      words: copyList(WORDS),
+      places: copyList(PLACES),
+      settings: defaultSettings(),
+      turn: { playerId: null, endsAt: null, running: false },
+    }
+    rooms.set(room.code, room)
+    return join(ws, username, room)
+  }
+
+  if (msg?.t === 'join') {
+    const room = rooms.get(sanitize(msg?.code, 4).toUpperCase())
+    if (!room) return fail(ws, 'Room not found.', 'roomNotFound')
+    return join(ws, username, room)
+  }
+
+  fail(ws, 'Unknown action.', 'unknownAction')
 }
 
-server.on('error', onListenError)
-
-const wss = new WebSocketServer({ server, path: '/ws' })
-wss.on('error', onListenError)
-
-/* Render's front proxy closes WebSockets after ~100s without traffic.
-   A beat every 25s keeps the connection (and the room) alive. */
-setInterval(() => {
-  const beat = JSON.stringify({ t: 'ping' })
-  for (const client of wss.clients) if (client.readyState === 1) client.send(beat)
-}, 25_000)
-
-/* One ticker drives every room's turn clock: when the current player's time
-   runs out the turn advances and the fresh state goes out. */
-setInterval(() => {
-  const now = Date.now()
-  for (const room of rooms.values()) {
-    if (!room.turn.running || !room.turn.endsAt || now < room.turn.endsAt) continue
-    advanceTurn(room)
-    broadcast(room)
-  }
-}, 250)
-
-wss.on('connection', (ws) => {
-  ws.on('message', (raw) => {
-    let msg
-    try {
-      msg = JSON.parse(raw)
-    } catch {
-      return fail(ws, 'Invalid message.', 'invalid')
-    }
-
-    if (msg?.t === 'pong') return
-    if (msg?.t === 'addCard') return ws.room ? addCard(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'removeCard') return ws.room ? removeCard(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'clearCards') return ws.room ? clearCards(ws) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'avatar') return ws.room ? changeAvatar(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'setMode') return ws.room ? setMode(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'startRound') return ws.room ? startRound(ws) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'endRound') return ws.room ? endRound(ws) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'vote') return ws.room ? castVote(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'getLists') return ws.room ? getLists(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'setLists') return ws.room ? setLists(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'importList') return ws.room ? importList(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'setSettings') return ws.room ? setSettings(ws, msg) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'startTurnClock') return ws.room ? startClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'pauseTurnClock') return ws.room ? pauseClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
-    if (msg?.t === 'nextTurn') return ws.room ? nextClock(ws) : fail(ws, 'Join a room first.', 'joinFirst')
-
-    const username = sanitize(msg?.username, 20)
-    if (!username) return fail(ws, 'Username is required.', 'username')
-    if (ws.room) return fail(ws, 'Already in a room.', 'alreadyIn')
-
-    if (msg?.t === 'create') {
-      const room = {
-        code: makeCode(),
-        players: new Map(),
-        cards: [],
-        mode: 'guess',
-        round: null,
-        words: copyList(WORDS),
-        places: copyList(PLACES),
-        settings: defaultSettings(),
-        turn: { playerId: null, endsAt: null, running: false },
-      }
-      rooms.set(room.code, room)
-      return join(ws, username, room)
-    }
-
-    if (msg?.t === 'join') {
-      const room = rooms.get(sanitize(msg?.code, 4).toUpperCase())
-      if (!room) return fail(ws, 'Room not found.', 'roomNotFound')
-      return join(ws, username, room)
-    }
-
-    fail(ws, 'Unknown action.', 'unknownAction')
-  })
-
-  ws.on('close', () => leave(ws))
-})
-
-server.listen(PORT, () => {
-  console.log(`[server] ws://localhost:${PORT}/ws  (serving ${DIST})`)
-})
+export { fail, handleGameMessage }

@@ -8,9 +8,12 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
     "vite": "^7.0.0"
   },
   "dependencies": {
-    "@vercel/analytics": "^2.0.1"
+    "@vercel/analytics": "^2.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }

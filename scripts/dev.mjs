@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process'
 
 const targets = [
-  { name: 'server', color: '\x1b[36m', args: ['run', 'dev', '--workspace', 'server'] },
-  { name: 'client', color: '\x1b[35m', args: ['run', 'dev', '--workspace', 'client'] },
+  { name: 'server', color: '\x1b[36m', args: ['run', 'dev', '--workspace', '@guess-who/server'] },
+  { name: 'client', color: '\x1b[35m', args: ['run', 'dev', '--workspace', '@guess-who/client'] },
 ]
 
 const isWindows = process.platform === 'win32'

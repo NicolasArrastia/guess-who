@@ -1,0 +1,406 @@
+# Guess Who — Visual & UX Design System
+
+> A warm private card room: dark walnut, green felt, cream paper, brass details, and one cold cyan signal for the turn clock.
+
+This document is the reference for anyone adding or changing UI. Tokens live in
+`apps/client/src/styles/tokens.css`. Use them instead of hard-coded colors.
+
+---
+
+## 1. Direction
+
+Guess Who is a party game, not a dashboard. The interface should feel like a table
+someone set up for friends:
+
+- **The table is the stage.** Seats, cards, and the current turn are the content.
+  Chrome stays quiet around them.
+- **Paper and brass.** Cards are cream paper with dark ink. Game furniture is warm
+  wood and brass. Surface depth comes from lighting, not from borders everywhere.
+- **One loud accent per state.** Amber marks the host and primary actions. Cyan is
+  reserved for the player holding the turn. Red is reserved for danger and losses.
+- **Motion explains a change.** Cards deal in, seats arrive, the clock changes
+  players, a modal rises. Nothing loops forever except the turn marker and a low
+  timer.
+- **No page scroll.** The app always fits the viewport. Only menus and modal bodies
+  may scroll internally.
+
+### Principles
+
+1. Answer first. The table center says what is happening now.
+2. Host tools stay out of the way until opened from the menu.
+3. Text on cards is user content: readable, clamped, never interpreted as HTML.
+4. Every interactive element has a visible focus ring and a keyboard path.
+5. Empty, loading, and host-only states are explicit — never a blank box.
+
+---
+
+## 2. Tokens
+
+All tokens are declared in `:root` in `styles/tokens.css`.
+
+### Color
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#0d0a07` | Page background |
+| `--panel` | `#1b1510` | Dark surfaces |
+| `--panel-2` | `#2a2118` | Raised surfaces, buttons |
+| `--panel-3` | `#34291d` | Hover layers |
+| `--field` | `#120e09` | Inputs, inset wells |
+| `--line` | `rgba(232,190,128,.15)` | Default hairline |
+| `--line-strong` | `rgba(232,190,128,.30)` | Focused/hover hairline |
+| `--text` | `#f4ead9` | Primary text |
+| `--text-soft` | `#cdbca4` | Secondary text |
+| `--muted` | `#9b8a73` | Labels, hints |
+| `--gold` | `#e8a33d` | Accent, host, primary |
+| `--gold-bright` | `#f7cd7d` | Highlights, focus ring |
+| `--gold-deep` | `#b97822` | Pressed gold |
+| `--gold-ink` | `#2a1a08` | Text on gold |
+| `--wine` | `#6d2727` | Face-down cards |
+| `--wine-deep` | `#4a1a1a` | Face-down card border |
+| `--felt` | `#2f7059` | Table surface |
+| `--felt-deep` | `#1c4a3a` | Table vignette |
+| `--wood` | `#6b4229` | Table rim |
+| `--turn` | `#45d9f2` | Current turn only |
+| `--success` | `#5ecf9a` | Wins, positive feedback |
+| `--danger` | `#f87171` | Destructive actions |
+| `--danger-soft` | `#ff9a9a` | Danger text on dark |
+| `--paper` | `#f7ecd8` | Face-up card |
+| `--paper-2` | `#e9d7b6` | Paper gradient end |
+| `--paper-ink` | `#3b2c1e` | Text on paper |
+| `--paper-line` | `#d6bd93` | Paper border |
+
+**Rule:** cyan (`--turn`) never marks selection, links, or primary actions. It
+means "this player holds the floor". Amber never marks the active turn.
+
+### Typography
+
+| Token | Stack | Use |
+| --- | --- | --- |
+| `--font-body` | `system-ui, -apple-system, 'Segoe UI', Roboto, ...` | All UI text |
+| `--font-display` | `'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif` | Brand, modal titles, table wordmark, clock |
+
+- Display type is for atmosphere, never for dense body copy.
+- The clock always uses `font-variant-numeric: tabular-nums`.
+- Uppercase labels use `letter-spacing: .14em–.3em`, size `9–11px`, weight `700–800`.
+- Body copy stays at `12–15px` with `line-height: 1.4–1.55`.
+
+### Shape & depth
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--radius-sm` | `10px` | Pills, small controls |
+| `--radius-md` | `14px` | Cards, menus, grouped rows |
+| `--radius-lg` | `20px` | Sheets, large panels |
+| `--radius-xl` | `28px` | Login card |
+| `--shadow-sm` | `0 4px 12px rgba(0,0,0,.32)` | Small lift |
+| `--shadow-md` | `0 14px 34px rgba(0,0,0,.46)` | Menus, popovers |
+| `--shadow-lg` | `0 30px 80px rgba(0,0,0,.66)` | Modals, login card |
+
+### Motion
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--ease-out` | `cubic-bezier(.2,.9,.3,1)` | Most entrances |
+| `--ease-spring` | `cubic-bezier(.2,.9,.3,1.25)` | Cards and seats arriving |
+
+Durations stay short: `120ms` presses, `180–250ms` surfaces, `350–500ms` deals
+and seat entrances. All animation is disabled under `prefers-reduced-motion`.
+
+---
+
+## 3. Layout
+
+### App shell
+
+```
+.app
+└─ .room-screen (or .login-screen)
+   ├─ .room-header        room code, copy, player count, clear, menu
+   ├─ .table-wrap         flexible, centered square stage
+   │  └─ .table-stage     width: min(100%, calc(100dvh - 206px)); aspect-ratio: 1
+   │     ├─ .table        wood rim + felt
+   │     ├─ .table-center wordmark / round controls / clock
+   │     ├─ .table-cards  cards at 24.5% radius
+   │     └─ .seats        seats at 42% radius
+   └─ .room-footer        role banner or hint, then player count
+```
+
+- `html, body, #root` are `height: 100%`; `html, body` are `overflow: hidden`.
+- `.app` is `height: 100dvh`, grid-centered, with `clamp(12px, 2.4vw, 28px)`
+  padding.
+- The table is always square and never grows past the space left by header,
+  footer, and page padding.
+- The footer keeps a fixed-ish height: role banner or hint first, player count
+  last. This keeps the table from jumping between modes.
+
+### Responsive rules
+
+| Breakpoint | Change |
+| --- | --- |
+| `≤ 620px` | Smaller app padding, seats `80px`, avatars `47px`, copy label hidden, clear button becomes icon-only, menu becomes a fixed sheet under the header, toast sits at `bottom: 78px` |
+| `≤ 430px` | Tighter login padding, player-count pill hidden |
+| Short screens | The table stage shrinks first; no layout should overflow the viewport |
+
+Internal scrolling is allowed only inside `.menu`, `.sheet`, `.editor-list`, and
+`.zoom-card`. The page itself must never scroll.
+
+---
+
+## 4. Surfaces
+
+### Background
+
+Three soft radial lights sit over `--bg`:
+
+- amber lamp light at the top center,
+- a faint cyan spill at the lower left,
+- a faint wine glow at the lower right.
+
+A 4px dot grid at very low opacity adds texture without reducing contrast.
+
+### Table
+
+- Outer rim: layered warm brown diagonal stripes, heavy drop shadow.
+- Felt: radial green light from above, dark vignette at the bottom.
+- A blurred amber halo sits behind the table.
+- The rim and felt are decorative (`aria-hidden`).
+
+### Cards
+
+| State | Surface |
+| --- | --- |
+| Face up | Cream paper gradient, `--paper-line` border, dark ink, soft inner highlight |
+| Face down | Wine red with a two-layer dot pattern and brass inset frame |
+| Own face up | Same paper plus a brass border to signal "this is yours" |
+| Hover | Lift `3px`, scale `1.03` |
+| Drop target | Amber ring + glow |
+| Removal | Small circular paper button that turns red on hover |
+
+Cards use `aspect-ratio: 3 / 2`, `--card-w` and `--card-fs` set by the table
+component based on player count and stage width. Text is clamped to three lines.
+
+### Role banner
+
+The private role is a paper strip above the player count, not a card on the
+table. This keeps the card layout clean and makes the secret readable at a
+glance. Impostor/Spy variants use a warm red paper tint.
+
+---
+
+## 5. Components
+
+### Buttons
+
+| Class | Use |
+| --- | --- |
+| `.btn` | Default secondary action |
+| `.btn-primary` | One per view: create, join, assign, start |
+| `.btn-ghost` | Cancel, close, low-emphasis actions |
+| `.btn-danger` | Clear cards, leave, destructive host actions |
+| `.btn-sm` | Inline secondary actions |
+| `.icon-btn` | Square icon-only control |
+| `.btn-link` | Text-only tertiary action |
+
+All buttons use `gap: 8px`, `border-radius: 12px`, weight `700`, and a focus ring.
+Do not add a third saturated button color.
+
+### Inputs
+
+- Dark inset field with a `12px` radius.
+- Focus: amber border + `3px` amber halo.
+- Placeholders are `#756552` and are not a substitute for labels.
+- Room code input is uppercase, centered, with wide letter spacing.
+
+### Menu
+
+- Trigger is a square icon button in the header.
+- Panel is right-aligned, `274px` wide, scrolls internally.
+- Sections: game mode, host tools, help/language, leave.
+- Mode rows show an icon, title, one-line explanation, and a check when active.
+- Host-only rows are hidden for non-hosts; disabled mode rows explain why via
+  `title`.
+- Clicking outside or pressing Escape closes it.
+
+### Toast
+
+- Fixed bottom center, `92px` above the bottom (`78px` on mobile) so it never
+  covers the footer role banner.
+- Tone variants: `info` (amber), `success` (green), `error` (red).
+- Toasts sit above modals, so image/list feedback remains visible while a sheet
+  is open; error toasts use the red tone.
+- Auto-dismiss: `3s`; `~4.2s` for errors; `8s` for the offline notice.
+- Has a close button and uses `role="status"` / `aria-live="polite"`.
+
+### Modals
+
+- Full-screen scrim with blur, centered `.sheet`.
+- Max height `90dvh` (`94dvh` on mobile) with internal scrolling.
+- Header: display-font title, optional hint, close button.
+- Footer: `.sheet-actions`, right-aligned; centered for results.
+- Backdrop click closes; Escape is handled globally.
+- Title is announced via `aria-labelledby`; focus returns to the trigger.
+
+### Seats
+
+- Circular gradient avatar with an emoji.
+- Host crown badge at the top right.
+- Name pill under the avatar.
+- Held-card badge on the left; vote-count badge on the top right.
+- `me` uses a brass ring. Turn holder uses cyan ring + pulsing glow + bobbing
+  pointer. Current vote uses an amber ring.
+- Seats are real `<button>` elements with descriptive labels.
+
+### Turn clock
+
+- Only appears when `settings.turnClock.enabled`.
+- Label names the player or explains whose job it is to start.
+- Time uses display font, tabular numerals, and remounts on player change to
+  replay the churn animation.
+- Under `5s` the time turns red and pulses.
+- Host sees start/pause and next; the player on turn also sees next.
+
+### Round result
+
+- Modal with a circular emblem (mask or eye), title, one-sentence outcome, and a
+  single primary Close button.
+- Opens once per round id, even if state keeps rebroadcasting.
+
+### Help
+
+- Available from the login card and the room menu.
+- Three mode cards (Who am I / Impostor / Spy) plus a cyan "Good to know" box.
+- Copy explains what to click, not just what the mode is called.
+
+---
+
+## 6. UX flows
+
+### Login
+
+1. Remembered username is prefilled from `gw.name`.
+2. Create is the primary action.
+3. Join requires a 4-letter code; letters are uppercased as typed.
+4. If `gw.code` exists, a full-width "Rejoin CODE" button appears.
+5. Errors sit directly under the actions as an alert, and clear as the player
+   edits the fields.
+6. Language toggle is available before joining.
+
+### Room lifecycle
+
+- The server sends `welcome` with the player and palette, then full `state`
+  snapshots on every change.
+- The client stores `gw.name` and `gw.code` on welcome, so refresh + rejoin works.
+- If the socket drops, the client reconnects with backoff and replays the last
+  create/join payload when possible.
+- Leaving intentionally disables reconnection and returns to login.
+- A `roomNotFound` error forgets the stale room code.
+
+### Who am I
+
+- Click another seat to open the composer.
+- The composer accepts text and/or a dropped/browsed image.
+- Images are downscaled to 640px and validated client-side and server-side.
+- One card per player; assigning again replaces it.
+- The holder sees their card face down. Watch/Hide toggles it.
+- Face-up cards can be zoomed by click or keyboard.
+- The host can clear all cards; the host and holder can remove a card.
+
+### Impostor / Spy
+
+- Mode changes clear cards (server-enforced).
+- The host starts a round with at least 3 players.
+- Every player gets a private `role` message. Honest players see the shared
+  secret; the impostor/spy sees a note.
+- Clicking a seat during an active round casts or retracts a vote.
+- Majority vote ends the round and opens the result sheet.
+- Ending the round manually or the impostor leaving also ends it.
+
+### Host tools
+
+- Room settings: turn clock on/off and 15–120s per turn.
+- List editor: add, remove, import `.txt` (one entry per line, `#` comments
+  skipped, 1000-entry cap).
+- Host-only rows are hidden for everyone else; if the host leaves, the next
+  oldest player inherits the crown and tools.
+
+---
+
+## 7. Accessibility
+
+- Every control is reachable by keyboard and has `:focus-visible` styling.
+- Seats and cards are keyboard-activatable (`Enter` / `Space`).
+- Icons are decorative unless given a `title`; buttons carry text or an
+  `aria-label`.
+- Overlays use `role="dialog"`, `aria-modal="true"`, and a labelled title.
+- Toasts use `role="status"` and `aria-live="polite"`.
+- Color is never the only signal: host has a crown, turn has a pointer, votes
+  have a count, errors have an icon and text.
+- All motion is removed under `prefers-reduced-motion: reduce`.
+- Target size: buttons are at least `32–40px`; primary mobile actions are `44px+`.
+
+---
+
+## 8. Interaction map
+
+| Input | Result |
+| --- | --- |
+| Click own seat | Avatar picker |
+| Click another seat (Who am I) | Card composer |
+| Click another seat (round) | Cast/retract vote |
+| Click face-down own card | Flip face up |
+| Click face-up card | Zoom |
+| Drag image onto a seat/card | Open composer with image |
+| Drag image onto composer drop zone | Preview image |
+| `Enter` in username | Create room |
+| `Enter` in room code | Join room |
+| `Enter` on a seat/card | Activate that control |
+| `Escape` | Close menu, modal, picker, zoom, result |
+| Menu → mode row | Host changes mode; everyone gets a toast |
+| Menu → Edit list | Host opens word/location editor |
+| Menu → Settings | Host opens turn-clock settings |
+
+---
+
+## 9. File map
+
+```
+apps/client/src/
+├─ main.jsx                 React entry + style imports
+├─ App.jsx                  screen switch, overlay state, drop handling
+├─ game/useGame.js          WebSocket, reconnect, game state, localStorage
+├─ i18n/
+│  ├─ strings.js            every en/es string
+│  └─ I18nProvider.jsx      language context + persistence
+├─ lib/
+│  ├─ clock.js              turn seconds, formatting
+│  ├─ image.js              downscale, drag/drop URL handling
+│  ├─ messages.js           error/toast translation helpers
+│  ├─ modes.js              mode metadata
+│  └─ storage.js            safe localStorage helpers
+├─ components/
+│  ├─ App chrome: LoginScreen, RoomScreen, RoomMenu
+│  ├─ table: Table, Seat, PlayerCard, TableCenter, TurnClock, RoleBanner
+│  ├─ sheets: Modal, Composer, ZoomModal, ListEditor, SettingsSheet,
+│  │            ResultSheet, AvatarPicker, HelpSheet
+│  └─ primitives: Icon, Flag, Toast
+└─ styles/
+   ├─ tokens.css            colors, type, radii, shadows, easing
+   ├─ base.css              reset, shell, buttons, login, header, menu, toast
+   ├─ table.css             table, seats, cards, clock, role banner
+   └─ overlays.css          modal shell and every sheet
+```
+
+---
+
+## 10. Adding UI: checklist
+
+- [ ] Use existing tokens; no new raw hex unless it becomes a token.
+- [ ] Does it fit the no-scroll rule at 360×640 and 1280×800?
+- [ ] Does it work in both English and Spanish without truncating critical text?
+- [ ] Does it have a keyboard path and visible focus?
+- [ ] Does it survive `prefers-reduced-motion`?
+- [ ] Is the primary action obvious at a glance?
+- [ ] Are host-only controls hidden for non-hosts?
+- [ ] Are user strings rendered as React text (never `dangerouslySetInnerHTML`)?
+- [ ] If it is a new color, is it in `tokens.css` and documented here?

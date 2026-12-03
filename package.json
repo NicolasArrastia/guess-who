@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "client",
-    "server"
+    "apps/client",
+    "apps/server"
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "npm run build --workspace client",
-    "start": "npm run start --workspace server"
+    "build": "npm run build --workspace @guess-who/client",
+    "start": "npm run start --workspace @guess-who/server"
   }
 }
