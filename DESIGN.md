@@ -225,6 +225,8 @@ Do not add a third saturated button color.
 ### Menu
 
 - Trigger is a square icon button in the header.
+- The room header also has an **Invite link** button that copies
+  `origin/?room=CODE` (label becomes “Link copied” for a moment).
 - Panel is right-aligned, `274px` wide, scrolls internally.
 - Sections: one "Configure game" row with the active game as subtitle, then
   help/language, then leave.
@@ -352,6 +354,10 @@ Do not add a third saturated button color.
 5. Errors sit directly under the actions as an alert, and clear as the player
    edits the fields.
 6. Language toggle is available before joining.
+7. With `?room=CODE` (or `?code=CODE`) in the URL, the login switches to an invite
+   landing: a brass invite banner, the code already filled in, the username field,
+   a single **Join room CODE** primary button, and a “Create a new room instead”
+   link. The invite parameter is removed when that link is used.
 
 ### Room lifecycle
 
@@ -470,10 +476,13 @@ Do not add a third saturated button color.
 | Click face-up card | Zoom |
 | Drag image onto a seat/card | Open composer with image |
 | Drag image onto composer drop zone | Preview image |
-| `Enter` in username | Create room |
+| `Enter` in username | Create room (or join room on the invite landing) |
 | `Enter` in room code | Join room |
 | `Enter` on a seat/card | Activate that control |
 | `Escape` | Close menu, config panel, modal, picker, zoom, result |
+| Header → Invite link | Copy `origin/?room=CODE` |
+| Invite landing → Join room CODE | Join directly with the prefilled code |
+| Invite landing → Create a new room instead | Remove the invite query and show normal login |
 | Menu → Configure game | Open the right-side game setup panel |
 | Panel → game row | Host changes the active game |
 | Panel → Questions options | Host changes assignment, card pool, or opens list editors |
@@ -496,6 +505,7 @@ apps/client/src/
 ├─ lib/
 │  ├─ clock.js              turn seconds, formatting
 │  ├─ image.js              downscale, drag/drop URL handling
+│  ├─ invite.js             read/build/clear ?room= invite links
 │  ├─ messages.js           error/toast translation helpers
 │  ├─ modes.js              mode metadata
 │  └─ storage.js            safe localStorage helpers

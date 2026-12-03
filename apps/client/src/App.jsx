@@ -11,6 +11,7 @@ import { RoomScreen } from './components/RoomScreen.jsx'
 import { Toast } from './components/Toast.jsx'
 import { ZoomModal } from './components/ZoomModal.jsx'
 import { blobFromTransfer, prepareImage } from './lib/image.js'
+import { clearInviteParam, readInviteCode } from './lib/invite.js'
 
 export default function App() {
   const { t, lang, setLang } = useI18n()
@@ -42,6 +43,7 @@ export default function App() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [editorKind, setEditorKind] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [inviteCode, setInviteCode] = useState(() => readInviteCode())
 
   const target = composer ? players.find((player) => player.id === composer.playerId) : null
   const nameOf = (id) => players.find((player) => player.id === id)?.username ?? t('name.left')
@@ -143,6 +145,11 @@ export default function App() {
 
   const toggleLang = () => setLang(lang === 'en' ? 'es' : 'en')
 
+  const clearInvite = () => {
+    clearInviteParam()
+    setInviteCode('')
+  }
+
   return (
     <div className="app">
       {screen === 'room' && me ? (
@@ -163,6 +170,8 @@ export default function App() {
           onHelp={openHelp}
           rememberedName={rememberedName}
           lastCode={lastCode}
+          inviteCode={inviteCode}
+          onClearInvite={clearInvite}
           error={error}
           status={status}
           lang={lang}

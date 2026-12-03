@@ -25,8 +25,8 @@ const NOT_BUILT = 'Client not built. Run `npm run build`, or use `npm run dev`.'
 /* Serve the Vite build, with a single fallback message when it is missing. */
 export function createStaticHandler(dist) {
   return async (req, res) => {
-    const path = req.url === '/' ? '/index.html' : req.url.split('?')[0]
-    const file = joinPath(dist, normalize(path).replace(/^(\.\.[/\\])+/, ''))
+    const path = req.url.split('?')[0] || '/'
+    const file = joinPath(dist, normalize(path === '/' ? '/index.html' : path).replace(/^(\.\.[/\\])+/, ''))
     try {
       const body = await readFile(file)
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })

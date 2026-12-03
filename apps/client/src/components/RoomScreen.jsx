@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
+import { buildInviteUrl } from '../lib/invite.js'
 import { GameConfigPanel } from './GameConfigPanel.jsx'
 import { Icon } from './Icon.jsx'
 import { RoleBanner } from './RoleBanner.jsx'
@@ -65,9 +66,9 @@ export function RoomScreen({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [configOpen])
 
-  const copyCode = async () => {
+  const copyInvite = async () => {
     try {
-      await navigator.clipboard?.writeText(code)
+      await navigator.clipboard?.writeText(buildInviteUrl(code))
     } catch {
       /* Clipboard access can be blocked; the code stays visible on screen. */
     }
@@ -111,9 +112,9 @@ export function RoomScreen({
         <div className="room-id">
           <span className="room-label">{t('room.label')}</span>
           <strong className="room-code">{code}</strong>
-          <button className="copy-btn" type="button" onClick={copyCode} title={t('room.copyTitle')}>
-            <Icon name={copied ? 'check' : 'copy'} size={14} />
-            <span>{copied ? t('room.copied') : t('room.copy')}</span>
+          <button className="copy-btn" type="button" onClick={copyInvite} title={t('room.inviteTitle')}>
+            <Icon name={copied ? 'check' : 'link'} size={14} />
+            <span>{copied ? t('room.inviteCopied') : t('room.invite')}</span>
           </button>
         </div>
 

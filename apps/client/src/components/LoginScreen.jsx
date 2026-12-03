@@ -12,6 +12,8 @@ export function LoginScreen({
   onHelp,
   rememberedName,
   lastCode,
+  inviteCode,
+  onClearInvite,
   error,
   status,
   lang,
@@ -27,8 +29,9 @@ export function LoginScreen({
   }, [rememberedName])
 
   useEffect(() => {
-    if (lastCode) setCode((current) => current || lastCode)
-  }, [lastCode])
+    if (inviteCode) setCode(inviteCode)
+    else if (lastCode) setCode((current) => current || lastCode)
+  }, [inviteCode, lastCode])
 
   const visibleError = errorText(t, has, error)
   const connected = status === 'open'
@@ -41,6 +44,11 @@ export function LoginScreen({
   const handleJoin = (event) => {
     event.preventDefault()
     onJoin(username, code)
+  }
+
+  const handleInviteJoin = (event) => {
+    event.preventDefault()
+    onJoin(username, inviteCode)
   }
 
   return (
@@ -65,64 +73,105 @@ export function LoginScreen({
         </h1>
         <p className="brand-sub">{t('login.sub')}</p>
 
-        <form className="login-form" onSubmit={handleCreate}>
-          <label className="field">
-            <span className="field-label">{t('login.username')}</span>
-            <input
-              value={username}
-              onChange={(event) => {
-                setUsername(event.target.value)
-                onClearError?.()
-              }}
-              maxLength={20}
-              placeholder={t('login.username')}
-              autoComplete="nickname"
-              autoFocus
-            />
-          </label>
-          <button className="btn btn-primary btn-block" type="submit" disabled={!connected}>
-            <Icon name="plus" size={17} />
-            {t('login.create')}
-          </button>
-        </form>
+        {inviteCode ? (
+          <>
+            <div className="invite-banner">
+              <span className="invite-icon" aria-hidden="true">
+                <Icon name="link" size={18} />
+              </span>
+              <span className="invite-text">
+                <strong>{t('login.invited')}</strong>
+                <span>{t('login.invitedRoom', { code: inviteCode })}</span>
+              </span>
+            </div>
 
-        <div className="divider">
-          <span>{t('login.or')}</span>
-        </div>
+            <form className="login-form" onSubmit={handleInviteJoin}>
+              <label className="field">
+                <span className="field-label">{t('login.username')}</span>
+                <input
+                  value={username}
+                  onChange={(event) => {
+                    setUsername(event.target.value)
+                    onClearError?.()
+                  }}
+                  maxLength={20}
+                  placeholder={t('login.username')}
+                  autoComplete="nickname"
+                  autoFocus
+                />
+              </label>
+              <button className="btn btn-primary btn-block" type="submit" disabled={!connected}>
+                <Icon name="users" size={17} />
+                {t('login.joinRoom', { code: inviteCode })}
+              </button>
+            </form>
 
-        <form className="join-form" onSubmit={handleJoin}>
-          <label className="field">
-            <span className="field-label">{t('login.code')}</span>
-            <input
-              className="code-input"
-              value={code}
-              onChange={(event) => {
-                setCode(event.target.value.toUpperCase())
-                onClearError?.()
-              }}
-              maxLength={4}
-              placeholder="CODE"
-              autoComplete="off"
-              spellCheck="false"
-            />
-          </label>
-          <button className="btn" type="submit" disabled={!connected}>
-            {t('login.join')}
-          </button>
-        </form>
+            <button className="btn-link invite-clear" type="button" onClick={onClearInvite}>
+              {t('login.createInstead')}
+            </button>
+          </>
+        ) : (
+          <>
+            <form className="login-form" onSubmit={handleCreate}>
+              <label className="field">
+                <span className="field-label">{t('login.username')}</span>
+                <input
+                  value={username}
+                  onChange={(event) => {
+                    setUsername(event.target.value)
+                    onClearError?.()
+                  }}
+                  maxLength={20}
+                  placeholder={t('login.username')}
+                  autoComplete="nickname"
+                  autoFocus
+                />
+              </label>
+              <button className="btn btn-primary btn-block" type="submit" disabled={!connected}>
+                <Icon name="plus" size={17} />
+                {t('login.create')}
+              </button>
+            </form>
 
-        {lastCode ? (
-          <button
-            className="btn btn-ghost rejoin-btn"
-            type="button"
-            onClick={() => onRejoin(username)}
-            title={t('login.rejoinTitle')}
-            disabled={!connected}
-          >
-            <Icon name="clock" size={15} />
-            {t('login.rejoin', { code: lastCode })}
-          </button>
-        ) : null}
+            <div className="divider">
+              <span>{t('login.or')}</span>
+            </div>
+
+            <form className="join-form" onSubmit={handleJoin}>
+              <label className="field">
+                <span className="field-label">{t('login.code')}</span>
+                <input
+                  className="code-input"
+                  value={code}
+                  onChange={(event) => {
+                    setCode(event.target.value.toUpperCase())
+                    onClearError?.()
+                  }}
+                  maxLength={4}
+                  placeholder="CODE"
+                  autoComplete="off"
+                  spellCheck="false"
+                />
+              </label>
+              <button className="btn" type="submit" disabled={!connected}>
+                {t('login.join')}
+              </button>
+            </form>
+
+            {lastCode ? (
+              <button
+                className="btn btn-ghost rejoin-btn"
+                type="button"
+                onClick={() => onRejoin(username)}
+                title={t('login.rejoinTitle')}
+                disabled={!connected}
+              >
+                <Icon name="clock" size={15} />
+                {t('login.rejoin', { code: lastCode })}
+              </button>
+            ) : null}
+          </>
+        )}
 
         {visibleError ? (
           <p className="form-error" role="alert">

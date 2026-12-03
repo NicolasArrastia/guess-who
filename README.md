@@ -106,4 +106,6 @@ host-only.
 
 - [`DESIGN.md`](DESIGN.md) — color tokens, layout rules, component behavior,
   motion, accessibility, and a map of the client source.
+- [`DEPLOY.md`](DEPLOY.md) — Render and Vercel configuration, build/start commands,
+  environment variables, invite links, and deployment troubleshooting.
 - [`AGENTS.md`](AGENTS.md) — architecture gotchas and conventions for agents.
