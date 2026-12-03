@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { errorText } from '../lib/messages.js'
+import { BrandMark } from './BrandMark.jsx'
 import { Flag } from './Flag.jsx'
 import { Icon } from './Icon.jsx'
 
@@ -56,20 +57,7 @@ export function LoginScreen({
           <span>{langName}</span>
         </button>
 
-        <div className="card-fan" aria-hidden="true">
-          <span className="fan-card fan-left">
-            <b>A</b>
-            <i>♠</i>
-          </span>
-          <span className="fan-card fan-center">
-            <b>?</b>
-            <i>♥</i>
-          </span>
-          <span className="fan-card fan-right">
-            <b>K</b>
-            <i>♦</i>
-          </span>
-        </div>
+        <BrandMark />
 
         <p className="brand-eyebrow">{t('login.eyebrow')}</p>
         <h1 id="login-title" className="brand-title">

@@ -321,56 +321,12 @@ select:focus {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
 }
 
-.card-fan {
-  position: relative;
-  width: 104px;
-  height: 66px;
-  margin: 2px auto 14px;
-}
-
-.fan-card {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  width: 44px;
+.brand-mark {
+  display: block;
+  width: 62px;
   height: 62px;
-  padding: 5px 6px;
-  color: var(--paper-ink);
-  background: linear-gradient(160deg, #fbf3e3, #e7d2ac);
-  border: 1px solid var(--paper-line);
-  border-radius: 8px;
-  box-shadow:
-    0 10px 20px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 #fff;
-  font-family: var(--font-display);
-  transform-origin: 50% 90%;
-}
-
-.fan-card b {
-  font-size: 12px;
-  line-height: 1;
-}
-
-.fan-card i {
-  place-self: center;
-  font-style: normal;
-  font-size: 20px;
-  color: #8e2f2f;
-}
-
-.fan-left {
-  transform: translateX(calc(-50% - 26px)) rotate(-16deg) translateY(4px);
-}
-
-.fan-center {
-  z-index: 2;
-  transform: translateX(-50%) translateY(-4px);
-}
-
-.fan-right {
-  transform: translateX(calc(-50% + 26px)) rotate(16deg) translateY(4px);
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
 }
 
 .brand-eyebrow {

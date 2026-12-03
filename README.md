@@ -16,6 +16,7 @@ Vanilla Node server, React 19 client, no database: room state lives in memory.
 guess-who/
 ├─ apps/
 │  ├─ client/          React + Vite app
+│  │  ├─ public/       favicon and Apple touch icon
 │  │  └─ src/
 │  │     ├─ components/  UI pieces (login, table, cards, sheets)
 │  │     ├─ game/        useGame: WebSocket + room state + reconnect

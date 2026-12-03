@@ -151,6 +151,9 @@ Internal scrolling is allowed only inside `.menu`, `.sheet`, `.editor-list`, and
 
 ### Background
 
+The brand mark — a laughing chat bubble — appears on the login card, the browser
+tab favicon (`/favicon.svg`) and the Apple touch icon (`/apple-touch-icon.png`).
+
 Three soft radial lights sit over `--bg`:
 
 - amber lamp light at the top center,
@@ -383,7 +386,7 @@ apps/client/src/
 │  ├─ table: Table, Seat, PlayerCard, TableCenter, TurnClock, RoleBanner
 │  ├─ sheets: Modal, Composer, ZoomModal, ListEditor, SettingsSheet,
 │  │            ResultSheet, AvatarPicker, HelpSheet
-│  └─ primitives: Icon, Flag, Toast
+│  └─ primitives: Icon, Flag, Toast, BrandMark
 └─ styles/
    ├─ tokens.css            colors, type, radii, shadows, easing
    ├─ base.css              reset, shell, buttons, login, header, menu, toast
