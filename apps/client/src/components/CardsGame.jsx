@@ -115,6 +115,7 @@ export function CardsGame({
   }
 
   let footer = null
+  const votesDone = Object.keys(cardRound.votes ?? {}).length
   if (isWriting && me.admin) {
     footer = (
       <button className="btn btn-ghost cards-footer-btn" type="button" onClick={onAdvance}>
@@ -125,7 +126,12 @@ export function CardsGame({
     footer = (
       <>
         <span className="cards-progress">
-          {t('cards.votesProgress', { done: Object.keys(cardRound.votes ?? {}).length, total })}
+          <span className="progress-dots" aria-hidden="true">
+            {Array.from({ length: total }, (_, index) => (
+              <i key={index} className={index < votesDone ? 'on' : ''} />
+            ))}
+          </span>
+          {t('cards.votesProgress', { done: votesDone, total })}
         </span>
         {me.admin ? (
           <button className="btn btn-ghost cards-footer-btn" type="button" onClick={onAdvance}>
@@ -194,7 +200,7 @@ export function CardsGame({
               {cardRound.phase === 'tiebreak' ? t('cards.tiebreakHint') : t('cards.voteHint')}
             </p>
             <div className="cards-options">
-              {cardRound.options.map((option) => {
+              {cardRound.options.map((option, index) => {
                 const own = ownCard?.optionId === option.id
                 const disabled = own && !allowSelfVote
                 const selected = myVote === option.id
@@ -209,6 +215,9 @@ export function CardsGame({
                     title={disabled ? t('cards.selfVoteOff') : undefined}
                     onClick={() => onVote(option.id)}
                   >
+                    <span className="opt-letter" aria-hidden="true">
+                      {String.fromCharCode(65 + index)}
+                    </span>
                     <span className="cards-option-text">{option.text}</span>
                     <span className="cards-option-meta">
                       {own ? <span className="cards-own">{t('cards.yourCard')}</span> : null}

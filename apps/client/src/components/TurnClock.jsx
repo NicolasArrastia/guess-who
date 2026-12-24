@@ -15,6 +15,8 @@ export function TurnClock({ turn, settings, me, nameOf, onStart, onPause, onNext
   }, [turn?.running, turn?.endsAt])
 
   const left = remainingMs(turn, settings, now)
+  const total = Math.max(1, (settings?.turnClock?.seconds ?? 60) * 1000)
+  const pct = Math.max(0, Math.min(100, Math.round((left / total) * 100)))
   const low = Boolean(turn?.running) && left <= 5000
   const holdsFloor = Boolean(turn?.playerId && turn.playerId === me?.id)
   const label = turn?.playerId
@@ -22,20 +24,23 @@ export function TurnClock({ turn, settings, me, nameOf, onStart, onPause, onNext
     : t(me?.admin ? 'clock.ready' : 'clock.waitHost')
 
   return (
-    <div className="turn-clock">
+    <div className={`turn-ticket ${low ? 'low' : ''}`} role="group" aria-label={label}>
       <span className="turn-label">{label}</span>
-      <span key={turn?.playerId ?? 'idle'} className={`turn-time ${low ? 'low' : ''}`}>
+      <span key={turn?.playerId ?? 'idle'} className="turn-time">
         {formatClock(left)}
+      </span>
+      <span className="clock-bar" aria-hidden="true">
+        <span style={{ width: `${pct}%` }} />
       </span>
       {me?.admin || holdsFloor ? (
         <div className="clock-controls">
           {me?.admin ? (
-            <button className="btn btn-ghost clock-btn" type="button" onClick={turn?.running ? onPause : onStart}>
+            <button className="clock-btn" type="button" onClick={turn?.running ? onPause : onStart}>
               <Icon name={turn?.running ? 'pause' : 'play'} size={12} />
               {t(turn?.running ? 'clock.pause' : 'clock.start')}
             </button>
           ) : null}
-          <button className="btn btn-ghost clock-btn" type="button" onClick={onNext}>
+          <button className="clock-btn" type="button" onClick={onNext}>
             <Icon name="skip" size={12} />
             {t('clock.next')}
           </button>

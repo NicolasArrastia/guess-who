@@ -1,62 +1,88 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --bg: #0d0a07;
-  --panel: #1b1510;
-  --panel-2: #2a2118;
-  --panel-3: #34291d;
-  --field: #120e09;
-  --line: rgba(232, 190, 128, 0.15);
-  --line-strong: rgba(232, 190, 128, 0.3);
+  /* --- Mesa de Club: noche pizarra + papel hueso + tintas apagadas --- */
+  --night: #201e34;
+  --night-2: #2a2742;
+  --night-3: #3a3658;
+  --night-deep: #141221;
+  --ink: #1d1b2a;
+  --paper: #f4ebd9;
+  --paper-2: #e8d9bd;
+  --paper-soft: #fcf6ea;
+  --paper-white: #fffdf8;
+  --paper-line: #d1c1a3;
+  --paper-ink: var(--ink);
 
-  --text: #f4ead9;
-  --text-soft: #cdbca4;
-  --muted: #9b8a73;
+  --action: #5f7dad;
+  --action-light: #829bc0;
+  --action-deep: #46638f;
+  --action-soft: #dce5f1;
 
-  --gold: #e8a33d;
-  --gold-bright: #f7cd7d;
-  --gold-deep: #b97822;
-  --gold-ink: #2a1a08;
+  --teal: #7bbab2;
+  --teal-deep: #447d76;
+  --teal-soft: #ddedea;
 
-  --wine: #6d2727;
-  --wine-deep: #4a1a1a;
-  --felt: #2f7059;
-  --felt-deep: #1c4a3a;
-  --wood: #6b4229;
+  --olive: #a9be74;
+  --olive-deep: #687b43;
+  --olive-soft: #e9f0d7;
 
-  --turn: #45d9f2;
-  --success: #5ecf9a;
-  --danger: #f87171;
-  --danger-soft: #ff9a9a;
+  --brick: #cb7b61;
+  --brick-deep: #8f4b38;
+  --brick-soft: #f3ddd5;
 
-  --paper: #f7ecd8;
-  --paper-2: #e9d7b6;
-  --paper-ink: #3b2c1e;
-  --paper-line: #d6bd93;
+  --slate: #aaa7c2;
+  --slate-deep: #807c9c;
 
-  /* Avatar glaze colors — the nine gradients that fill a seat avatar. */
-  --tone-coral: linear-gradient(135deg, #f87171, #ef4444);
-  --tone-mandarina: linear-gradient(135deg, #fb923c, #f97316);
-  --tone-miel: linear-gradient(135deg, #fbbf24, #f59e0b);
-  --tone-lima: linear-gradient(135deg, #a3e635, #84cc16);
-  --tone-menta: linear-gradient(135deg, #34d399, #10b981);
-  --tone-turquesa: linear-gradient(135deg, #22d3ee, #06b6d4);
-  --tone-cielo: linear-gradient(135deg, #60a5fa, #3b82f6);
-  --tone-lavanda: linear-gradient(135deg, #a78bfa, #8b5cf6);
-  --tone-rosa: linear-gradient(135deg, #f472b6, #ec4899);
+  --rim: #c7b592;
+  --rim-light: #decdae;
+  --rim-deep: #a28d6b;
+  --table-glow: #3a4370;
+  --table-mid: #293050;
+  --table-deep: #1c2138;
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  --muted-night: #a19db7;
+  --muted-paper: #645e72;
 
-  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.46);
-  --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.66);
+  /* --- Tonos de avatar (9 glaseados existentes, versión apagada) --- */
+  --tone-coral: linear-gradient(135deg, #d2856c, #ae5e48);
+  --tone-mandarina: linear-gradient(135deg, #dba77a, #ba7a5a);
+  --tone-miel: linear-gradient(135deg, #ddc07f, #b79552);
+  --tone-lima: linear-gradient(135deg, #b2c97b, #829b51);
+  --tone-menta: linear-gradient(135deg, #9cc6aa, #669776);
+  --tone-turquesa: linear-gradient(135deg, #8ac2bb, #5c9992);
+  --tone-cielo: linear-gradient(135deg, #9cb5d4, #6a86ab);
+  --tone-lavanda: linear-gradient(135deg, #afaac8, #807ba3);
+  --tone-rosa: linear-gradient(135deg, #ce96a3, #a56a79);
 
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  /* --- Derivados de superficie --- */
+  --line-night: rgba(244, 235, 217, 0.22);
+  --line-night-soft: rgba(244, 235, 217, 0.12);
+  --line-paper: rgba(29, 27, 42, 0.18);
+  --fill-night: rgba(244, 235, 217, 0.07);
+  --scrim: rgba(20, 18, 33, 0.74);
+  --tape: rgba(217, 197, 154, 0.86);
+  --tape-accent: rgba(203, 123, 97, 0.82);
 
+  /* --- Tipografía --- */
+  --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
+  --font-body: 'Space Grotesk', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --font-mono: 'Space Mono', 'Consolas', monospace;
+
+  /* --- Forma, borde y profundidad --- */
+  --bw: 2px;
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 30px;
+
+  --shadow-1: 2px 2px 0 var(--ink);
+  --shadow-2: 4px 4px 0 var(--ink);
+  --shadow-night: var(--night-deep);
+  --shadow-3: 6px 6px 0 var(--night-deep);
+
+  /* --- Movimiento --- */
   --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.25);
 }

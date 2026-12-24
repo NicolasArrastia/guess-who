@@ -42,7 +42,6 @@ export function TableCenter({
   if (mode === 'questions') {
     return (
       <div className="table-center question-center">
-        <span className="center-mode">{t('mode.questions')}</span>
         <QuestionPrompt prompt={prompt} me={me} nameOf={nameOf} onDraw={onDrawPrompt} />
       </div>
     )
@@ -71,10 +70,7 @@ export function TableCenter({
   if (mode === 'guess') {
     return (
       <div className="table-center">
-        <p className="table-brand">
-          <span>Guess</span>
-          <span>Who</span>
-        </p>
+        <span className="mode-stamp">{t('mode.guess')}</span>
         {clock}
       </div>
     )

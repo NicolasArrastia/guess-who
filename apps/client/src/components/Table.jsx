@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
+import { Avatar, toneClass } from './Avatar.jsx'
+import { Icon } from './Icon.jsx'
 import { PlayerCard } from './PlayerCard.jsx'
 import { Seat } from './Seat.jsx'
 import { TableCenter } from './TableCenter.jsx'
 
 const SEAT_RADIUS = 42
 const CARD_RADIUS = 24.5
+const NARROW_QUERY = '(max-width: 620px)'
+const MOBILE_SEATS_FIVE = [
+  [50, 6],
+  [87, 21],
+  [76, 84],
+  [24, 84],
+  [13, 21],
+]
+const CARD_ROTATIONS = [-1.5, 2, -2, 1.5, -1]
 
 function pointAt(index, count, radius) {
   const angle = (index / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2
@@ -13,6 +24,29 @@ function pointAt(index, count, radius) {
     left: `${50 + Math.cos(angle) * radius}%`,
     top: `${50 + Math.sin(angle) * radius}%`,
   }
+}
+
+function seatPoint(index, count, narrow, mode) {
+  if (narrow && count === 5) {
+    const [left, top] = MOBILE_SEATS_FIVE[index] ?? MOBILE_SEATS_FIVE[0]
+    return { left: `${left}%`, top: `${top}%` }
+  }
+  let point
+  if (!narrow) {
+    point = pointAt(index, count, SEAT_RADIUS)
+  } else {
+    const angle = (index / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2
+    point = {
+      left: `${50 + Math.cos(angle) * 38}%`,
+      top: `${50 + Math.sin(angle) * 42}%`,
+    }
+  }
+  if (mode === 'cards' && !narrow) {
+    const top = parseFloat(point.top)
+    if (top < 35) return { ...point, top: '5%' }
+    if (top > 50) return { ...point, top: '94%' }
+  }
+  return point
 }
 
 export function Table({
@@ -48,6 +82,18 @@ export function Table({
   const stageRef = useRef(null)
   const [width, setWidth] = useState(600)
   const [dropTarget, setDropTarget] = useState(null)
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(NARROW_QUERY).matches),
+  )
+
+  useEffect(() => {
+    const query = window.matchMedia?.(NARROW_QUERY)
+    if (!query) return
+    const onChange = () => setNarrow(query.matches)
+    onChange()
+    query.addEventListener?.('change', onChange)
+    return () => query.removeEventListener?.('change', onChange)
+  }, [])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -96,6 +142,32 @@ export function Table({
 
   return (
     <div className="table-wrap">
+      {mode === 'cards' ? (
+        <div className="cards-mobile-roster" aria-label={t('cards.scores')}>
+          {players.map((player) => {
+            const score = scores?.[player.id] ?? 0
+            return (
+              <span
+                key={player.id}
+                className={`roster-player ${player.id === me.id ? 'me' : ''}`}
+                title={t('status.players', { n: players.length })}
+              >
+                <span className={`roster-face ${toneClass(player.avatar?.color)}`}>
+                  <Avatar avatar={player.avatar} />
+                  {player.admin ? (
+                    <span className="roster-crown" aria-hidden="true">
+                      <Icon name="crown" size={9} />
+                    </span>
+                  ) : null}
+                  {score > 0 ? <span className="roster-score">{score}</span> : null}
+                </span>
+                <span className="roster-name">{player.username}</span>
+              </span>
+            )
+          })}
+        </div>
+      ) : null}
+
       <div
         ref={stageRef}
         className="table-stage"
@@ -149,6 +221,7 @@ export function Table({
                 canRemove={isMine || Boolean(me.admin)}
                 caption={caption}
                 position={pointAt(index, count, CARD_RADIUS)}
+                rotation={CARD_ROTATIONS[index % CARD_ROTATIONS.length]}
                 onZoom={() => onCardZoom(card)}
                 onFlip={() => onFlip(card.id)}
                 onRemove={() => onRemoveCard(card.id)}
@@ -203,7 +276,7 @@ export function Table({
                 over={dropTarget === player.id}
                 voters={voters.length}
                 voterNames={t('votes.by', { names: voters.map(nameOf).join(', ') })}
-                position={pointAt(index, count, SEAT_RADIUS)}
+                position={seatPoint(index, count, narrow, mode)}
                 title={title}
                 onClick={() => onSeatClick(player)}
               />

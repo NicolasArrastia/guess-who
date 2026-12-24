@@ -18,6 +18,7 @@ export function PlayerCard({
   canRemove,
   caption,
   position,
+  rotation = 0,
   onZoom,
   onFlip,
   onRemove,
@@ -38,7 +39,7 @@ export function PlayerCard({
   return (
     <div
       className={`table-card ${isUp ? (isMine ? 'open' : 'shown') : 'closed'} ${over ? 'over' : ''}`}
-      style={{ left: position.left, top: position.top }}
+      style={{ left: position.left, top: position.top, '--rot': `${rotation}deg` }}
       data-player-id={card.toId}
       role="button"
       tabIndex={0}
@@ -48,8 +49,8 @@ export function PlayerCard({
     >
       {isUp ? (
         <>
-          <CardBody card={card} />
           <span className="card-caption">{caption}</span>
+          <CardBody card={card} />
           {isMine ? (
             <button
               className="card-btn"
@@ -67,9 +68,10 @@ export function PlayerCard({
         </>
       ) : (
         <>
-          <span className="back-glyph" aria-hidden="true">
-            GW
+          <span className="card-back-mark" aria-hidden="true">
+            ?
           </span>
+          <span className="card-back-label">{t('cards.yourCard')}</span>
           <button
             className="card-btn"
             type="button"

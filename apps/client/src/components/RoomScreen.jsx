@@ -94,20 +94,21 @@ export function RoomScreen({
     onOpenComposer(player.id)
   }
 
-  const status = players.length === 1 ? t('status.one') : t('status.players', { n: players.length })
-  const hint = t(
-    mode === 'guess'
-      ? 'hint.guess'
-      : mode === 'questions'
-        ? 'hint.questions'
-        : mode === 'cards'
-          ? 'hint.cards'
-          : 'hint.round',
-  )
+  const hint = players.length === 1
+    ? t('status.one')
+    : t(
+        mode === 'guess'
+          ? 'hint.guess'
+          : mode === 'questions'
+            ? 'hint.questions'
+            : mode === 'cards'
+              ? 'hint.cards'
+              : 'hint.round',
+      )
   const canClear = mode === 'guess' && me.admin && cards.length > 0
 
   return (
-    <section className={`room-screen ${configOpen ? 'config-open' : ''}`} aria-label={t('room.label')}>
+    <section className={`room-screen mode-${mode} ${configOpen ? 'config-open' : ''}`} aria-label={t('room.label')}>
       <header className="room-header">
         <div className="room-id">
           <span className="room-label">{t('room.label')}</span>
@@ -196,7 +197,6 @@ export function RoomScreen({
 
       <footer className="room-footer">
         {myRole && round ? <RoleBanner role={myRole} /> : <p className="room-hint">{hint}</p>}
-        <p className="room-status">{status}</p>
       </footer>
     </section>
   )
