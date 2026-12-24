@@ -86,11 +86,24 @@ export function useGame() {
 
   const hideToast = useCallback(() => setToast(null), [])
 
+  const showOfflineToast = useCallback(() => {
+    if (offlineToastRef.current) return
+    offlineToastRef.current = true
+    showToast({ key: 'net.offline', duration: 0, tone: 'error' })
+  }, [showToast])
+
   useEffect(() => {
-    if (!toast) return
+    if (!toast || toast.duration === 0) return
     const timer = setTimeout(() => setToast(null), toast.duration ?? 3000)
     return () => clearTimeout(timer)
   }, [toast])
+
+  /* If the handshake hangs (e.g. a sleeping host), warn without waiting for a close. */
+  useEffect(() => {
+    if (status !== 'connecting') return
+    const timer = setTimeout(showOfflineToast, 4000)
+    return () => clearTimeout(timer)
+  }, [status, showOfflineToast])
 
   const resetRoom = useCallback(() => {
     setMe(null)
@@ -242,10 +255,7 @@ export function useGame() {
     (key) => {
       const delay = Math.min(8000, 1000 * 2 ** attemptsRef.current++)
       /* A couple of quick failures mean the server is down or still waking up. */
-      if (attemptsRef.current > 2 && !offlineToastRef.current) {
-        offlineToastRef.current = true
-        showToast({ key: 'net.offline', duration: 8000, tone: 'error' })
-      }
+      if (attemptsRef.current > 2) showOfflineToast()
       setError({ key })
       setStatus('connecting')
       clearTimeout(retryRef.current)
@@ -260,7 +270,7 @@ export function useGame() {
         }
       }, delay)
     },
-    [showToast],
+    [showOfflineToast],
   )
 
   const connect = useCallback(
