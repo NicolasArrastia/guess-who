@@ -1,3 +1,4 @@
+import { Avatar, toneClass } from './Avatar.jsx'
 import { Icon } from './Icon.jsx'
 
 export function Seat({
@@ -20,14 +21,14 @@ export function Seat({
     <button
       className={`seat ${isMe ? 'me' : ''} ${active ? 'turn-active' : ''} ${spotlight ? 'spotlight' : ''} ${targetable ? 'targetable' : ''} ${myVote ? 'my-vote' : ''} ${over ? 'over' : ''}`}
       type="button"
-      style={{ left: position.left, top: position.top, '--seat-bg': player.avatar.color }}
+      style={{ left: position.left, top: position.top }}
       data-player-id={player.id}
       title={title}
       aria-label={title}
       onClick={onClick}
     >
-      <span className="seat-avatar">
-        <span className="seat-emoji">{player.avatar.emoji}</span>
+      <span className={`seat-avatar ${toneClass(player.avatar?.color)}`}>
+        <Avatar avatar={player.avatar} />
         {player.admin ? (
           <span className="seat-crown" aria-hidden="true">
             <Icon name="crown" size={13} />

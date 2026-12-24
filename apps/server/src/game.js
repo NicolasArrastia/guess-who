@@ -1,9 +1,10 @@
 import {
-  AVATARS,
+  AVATAR_BODIES,
+  AVATAR_COLORS,
+  AVATAR_FACES,
   CARD_TIE_RULES,
   CARD_TIMERS,
   COMMENTS,
-  GRADIENTS,
   IMPORT_MAX_CHARS,
   IMAGE_PATTERN,
   LIST_KINDS,
@@ -81,7 +82,11 @@ function makeCode() {
 function avatarFor(id) {
   let hash = 0
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
-  return { emoji: AVATARS[hash % AVATARS.length], color: GRADIENTS[hash % GRADIENTS.length] }
+  return {
+    body: AVATAR_BODIES[hash % AVATAR_BODIES.length],
+    face: AVATAR_FACES[(hash >>> 8) % AVATAR_FACES.length],
+    color: AVATAR_COLORS[(hash >>> 16) % AVATAR_COLORS.length],
+  }
 }
 
 const publicView = (player) => ({ id: player.id, username: player.username, avatar: player.avatar })
@@ -250,7 +255,7 @@ function join(ws, username, room) {
       t: 'welcome',
       you: publicView(player),
       code: room.code,
-      palette: { avatars: AVATARS, colors: GRADIENTS },
+      palette: { bodies: AVATAR_BODIES, faces: AVATAR_FACES, colors: AVATAR_COLORS },
     }),
   )
   broadcast(room)
@@ -936,10 +941,13 @@ function clearCards(ws) {
 }
 
 function changeAvatar(ws, msg) {
-  const emoji = sanitize(msg?.emoji, 8)
-  const color = sanitize(msg?.color, 64)
-  if (!AVATARS.includes(emoji) || !GRADIENTS.includes(color)) return fail(ws, 'Unknown avatar.', 'avatarUnknown')
-  ws.player.avatar = { emoji, color }
+  const body = sanitize(msg?.body, 16)
+  const face = sanitize(msg?.face, 16)
+  const color = sanitize(msg?.color, 24)
+  if (!AVATAR_BODIES.includes(body) || !AVATAR_FACES.includes(face) || !AVATAR_COLORS.includes(color)) {
+    return fail(ws, 'Unknown avatar.', 'avatarUnknown')
+  }
+  ws.player.avatar = { body, face, color }
   broadcast(ws.room)
 }
 

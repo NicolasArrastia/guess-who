@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from './i18n/I18nProvider.jsx'
 import { useGame } from './game/useGame.js'
+import { AvatarDefs } from './components/Avatar.jsx'
 import { AvatarPicker } from './components/AvatarPicker.jsx'
 import { Composer } from './components/Composer.jsx'
 import { HelpSheet } from './components/HelpSheet.jsx'
@@ -152,6 +153,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <AvatarDefs />
       {screen === 'room' && me ? (
         <RoomScreen
           game={game}

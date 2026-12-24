@@ -7,18 +7,21 @@ export const MAX_TEXT = 200
 export const MAX_IMAGE_CHARS = 1_500_000
 export const IMAGE_PATTERN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/
 
-export const AVATARS = ['🐸', '🦊', '🐼', '🐯', '🦁', '🐨', '🐵', '🦉', '🐙', '🦄', '🐝', '🐬']
+export const AVATAR_BODIES = ['round', 'pear', 'token', 'square', 'drop', 'pillow']
+export const AVATAR_FACES = ['smile', 'wink', 'surprise', 'serious', 'glasses', 'cat']
 
-export const GRADIENTS = [
-  'linear-gradient(135deg,#f87171,#ef4444)',
-  'linear-gradient(135deg,#fb923c,#f97316)',
-  'linear-gradient(135deg,#fbbf24,#f59e0b)',
-  'linear-gradient(135deg,#a3e635,#84cc16)',
-  'linear-gradient(135deg,#34d399,#10b981)',
-  'linear-gradient(135deg,#22d3ee,#06b6d4)',
-  'linear-gradient(135deg,#60a5fa,#3b82f6)',
-  'linear-gradient(135deg,#a78bfa,#8b5cf6)',
-  'linear-gradient(135deg,#f472b6,#ec4899)',
+/* The nine glaze colors paint the circular seat background on the client.
+   Keys are authoritative here; CSS lives in styles/tokens.css + styles/avatar.css. */
+export const AVATAR_COLORS = [
+  'coral',
+  'mandarina',
+  'miel',
+  'lima',
+  'menta',
+  'turquesa',
+  'cielo',
+  'lavanda',
+  'rosa',
 ]
 
 export const MODES = ['guess', 'impostor', 'spy', 'questions', 'cards']

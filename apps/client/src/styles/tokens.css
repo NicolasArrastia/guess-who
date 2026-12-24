@@ -34,6 +34,17 @@
   --paper-ink: #3b2c1e;
   --paper-line: #d6bd93;
 
+  /* Avatar glaze colors — the nine gradients that fill a seat avatar. */
+  --tone-coral: linear-gradient(135deg, #f87171, #ef4444);
+  --tone-mandarina: linear-gradient(135deg, #fb923c, #f97316);
+  --tone-miel: linear-gradient(135deg, #fbbf24, #f59e0b);
+  --tone-lima: linear-gradient(135deg, #a3e635, #84cc16);
+  --tone-menta: linear-gradient(135deg, #34d399, #10b981);
+  --tone-turquesa: linear-gradient(135deg, #22d3ee, #06b6d4);
+  --tone-cielo: linear-gradient(135deg, #60a5fa, #3b82f6);
+  --tone-lavanda: linear-gradient(135deg, #a78bfa, #8b5cf6);
+  --tone-rosa: linear-gradient(135deg, #f472b6, #ec4899);
+
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;

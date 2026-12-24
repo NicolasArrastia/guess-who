@@ -28,7 +28,7 @@ guess-who/
 │  │     ├─ game/        useGame: WebSocket + room state + reconnect
 │  │     ├─ i18n/        English/Spanish strings and provider
 │  │     ├─ lib/         storage, image, clock, message helpers
-│  │     └─ styles/      tokens, base, table, overlays
+│  │     └─ styles/      tokens, base, table, overlays, avatar
 │  └─ server/          Node HTTP + WebSocket server
 │     ├─ index.js      entry point
 │     └─ src/
@@ -95,6 +95,14 @@ comments (Questions), and prompt cards (Cards). The host can add one entry per
 `Enter`, import `.txt` files, clear a list, or restore the default entries. A room
 switch can let everyone add entries; removing, clearing and resetting stay
 host-only.
+
+## Avatars
+
+Each player has a paper-cut character built from a **body** (six silhouettes),
+a **face** (six expressions) and a **color** (nine glaze gradients). Click your
+own seat to open the avatar studio, preview the combination, pick a random one
+or save a new look. The server stores `{ body, face, color }` and validates it
+against the palette sent in `welcome`.
 
 ## Deployment
 

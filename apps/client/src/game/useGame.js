@@ -7,7 +7,7 @@ const DEFAULT_SETTINGS = {
   cards: { allowSelfVote: false, tieRule: 'both', timer: 0 },
   lists: { publicAdd: false },
 }
-const EMPTY_PALETTE = { avatars: [], colors: [] }
+const EMPTY_PALETTE = { bodies: [], faces: [], colors: [] }
 
 /* Same-origin by default: that is what the Render deployment (server + client together)
    and `npm run dev` use. When the client is hosted somewhere else — e.g. Vercel — set
@@ -445,8 +445,8 @@ export function useGame() {
   }, [send, showToast])
 
   const changeAvatar = useCallback(
-    (emoji, color) => {
-      send({ t: 'avatar', emoji, color })
+    (body, face, color) => {
+      send({ t: 'avatar', body, face, color })
     },
     [send],
   )

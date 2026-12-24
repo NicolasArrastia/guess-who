@@ -70,6 +70,13 @@ All tokens are declared in `:root` in `styles/tokens.css`.
 | `--paper-ink` | `#3b2c1e` | Text on paper |
 | `--paper-line` | `#d6bd93` | Paper border |
 
+**Avatar tones:** `--tone-coral`, `--tone-mandarina`, `--tone-miel`, `--tone-lima`,
+`--tone-menta`, `--tone-turquesa`, `--tone-cielo`, `--tone-lavanda`,
+`--tone-rosa` are the nine `linear-gradient(135deg, …)` pairs that fill the
+circular avatar background. They live in `tokens.css` and map to `.tone-*`
+classes in `avatar.css`. The paper-cut character on top only uses `--paper`,
+`--paper-2` and `--paper-ink`.
+
 **Rule:** cyan (`--turn`) never marks selection, links, or primary actions. It
 means "this player holds the floor". Amber never marks the active turn.
 
@@ -291,9 +298,29 @@ Do not add a third saturated button color.
 - Backdrop click closes; Escape is handled globally.
 - Title is announced via `aria-labelledby`; focus returns to the trigger.
 
+### Avatar studio
+
+- Replaces the old emoji + color picker; opened by clicking your own seat.
+- A wide sheet (`min(820px, 100%)`) with a felt preview stage on the left and
+  three tabs on the right: **Body**, **Face**, and **Color**, with six bodies,
+  six faces and nine colors. Labels come from the `avatar.*` strings.
+- Preview: large glaze circle with the paper-cut character, host crown when
+  applicable, name pill and three chips with the current combination.
+- Tabs are a segmented control. Option tiles are radio buttons: each shows a
+  mini avatar of that part with the current face/color; selected tiles get an
+  amber border, glow and brass check badge. Color tiles pair a gradient swatch
+  with its name.
+- Footer: **Al azar** on the left; **Cancelar** and **Guardar** on the right.
+  Save sends `{ t: 'avatar', body, face, color }` and closes; Cancel, X and the
+  scrim discard. Changes are not previewed on the table behind the modal.
+- On `≤ 620px` the sheet becomes one column, the preview a horizontal strip,
+  and the three-column grids stay. On `≤ 430px` **Al azar** becomes icon-only.
+- Every option is keyboard reachable; the sheet scrolls internally if needed.
+
 ### Seats
 
-- Circular gradient avatar with an emoji.
+- Circular glaze-gradient avatar with a paper-cut character: inline SVG body
+  silhouette in `--paper`/`--paper-2` with ink features on `--paper-ink`.
 - Host crown badge at the top right.
 - Name pill under the avatar.
 - Held-card badge on the left; vote-count badge on the top right.
@@ -464,7 +491,7 @@ Do not add a third saturated button color.
 
 | Input | Result |
 | --- | --- |
-| Click own seat | Avatar picker |
+| Click own seat | Avatar studio (body, face, color) |
 | Click another seat (Who am I) | Card composer |
 | Click another seat (round) | Cast/retract vote |
 | Click another seat (Questions, drawer pointed mode) | Assign that player to answer |
@@ -515,13 +542,14 @@ apps/client/src/
 │  │          QuestionPrompt, CardsGame
 │  ├─ sheets: Modal, Composer, ZoomModal, ListEditor, ResultSheet,
 │  │            AvatarPicker, HelpSheet
-│  └─ primitives: Icon, Flag, Toast, BrandMark
+│  └─ primitives: Icon, Flag, Toast, BrandMark, Avatar
 └─ styles/
    ├─ tokens.css            colors, type, radii, shadows, easing
    ├─ base.css              reset, shell, buttons, login, header, menu, toast
    ├─ table.css             table, seats, cards, clock, prompt, role banner
    ├─ config.css            right-side game setup panel + mobile drawer
-   └─ overlays.css          modal shell and every sheet
+   ├─ overlays.css          modal shell and every sheet
+   └─ avatar.css            paper-cut avatars, tone classes, avatar studio
 ```
 
 ---

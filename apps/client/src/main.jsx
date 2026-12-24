@@ -7,6 +7,7 @@ import './styles/base.css'
 import './styles/table.css'
 import './styles/config.css'
 import './styles/overlays.css'
+import './styles/avatar.css'
 
 inject()
 
